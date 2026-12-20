@@ -4,9 +4,12 @@
 <title>Niriksh Solar: simulate a solar plant before you build it</title>
 <meta name="description" content="Pick any plot in India. Niriksh runs a solar plant on it hour by hour with NASA weather data, then shows the lowest tariff you can safely bid.">
 <link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/home.css"><link rel="stylesheet" href="css/pages.css"><link rel="stylesheet" href="css/tool.css">
 </head><body class="app"><a class="skip" href="#main">Skip to results</a><header class="top"></header>
-<div class="tool">
+<main id="main">
+<div class="cock">
+<div class="map" id="map" aria-label="Map of the site"></div>
+<div class="rail" id="rail"><section class="card" id="verdict" aria-live="polite"><p class="mute">Bhadla, Rajasthan, 100 MW</p><h2>Running 1,000 futures…</h2></section></div>
 <form class="side" id="form" autocomplete="off" novalidate>
   <div><h1>Solar simulator</h1><p class="mute small">Pick a plot, describe the plant, run 25 years.</p></div>
   <div class="field"><label for="q">Where is the site?</label>
@@ -24,22 +27,22 @@
   <button class="btn" id="run">Run the simulation</button>
   <p class="status" id="status" role="status"></p>
 </form>
-<main class="main" id="main">
-  <div class="map noprint" id="map" aria-label="Map of the site"></div>
-  <section class="pad lead" id="verdict"></section>
-  <nav class="jump noprint" aria-label="Results"><a href="#chance">Will it pay</a><a href="#costSec">Site costs</a><a href="#siteChecks">Site checks</a><a href="#energySec">Energy</a><a href="#design">Best design</a><a href="#compare">Compare sites</a><a href="#shareSec">Share</a></nav>
-  <section class="pad half" id="chance"><h2>Will this tariff pay?</h2><p class="mute" id="histNote" style="margin:8px 0 14px"></p><div class="chart" id="hist"></div><div class="legend"><span><i style="background:#0e8a6d"></i>Futures where your tariff is enough</span><span><i style="background:#d3d8d3"></i>Futures where it is not</span></div></section>
-  <section class="pad half" id="costSec"><h2>What this site costs you</h2><p class="mute" style="margin:8px 0 14px">Paise each site problem adds to the tariff you need. Work on the longest bar first.</p><div id="costs"></div></section>
-  <section class="pad" id="siteChecks"><div class="row" style="justify-content:space-between"><h2>Site checks</h2><button class="btn alt sm noprint" id="recheck" type="button">Run checks again</button></div><p class="mute" id="checkNote" style="margin:8px 0 6px"></p><div class="scroll"><table class="checks" style="min-width:640px"><thead><tr><th>Check</th><th>Result</th><th>What we found</th><th>What to do next</th></tr></thead><tbody id="checks"></tbody></table></div></section>
-  <section class="pad" id="energySec"><h2>Energy</h2>
-    <div class="two" style="margin-top:16px"><figure><figcaption><h3>By month</h3><p class="small mute">GWh sent to the grid in a typical year</p></figcaption><div class="chart" id="monthly"></div></figure>
-    <figure><figcaption><h3>Average day</h3><p class="small mute">MW by hour, local time</p></figcaption><div class="chart" id="day"></div><div class="legend" id="dayL"></div></figure></div>
-    <dl class="stats" id="energy" style="margin-top:22px"></dl></section>
-  <section class="pad half" id="design"><h2>Best design for this site</h2><p class="mute" style="margin:8px 0 16px">Tests mounting, tilt, DC to AC ratio and cleaning schedule on this site's weather, and picks the mix that needs the lowest tariff.</p><button class="btn alt noprint" id="opt" type="button">Find the best design</button><div id="optOut" style="margin-top:16px"></div></section>
-  <section class="pad half" id="shareSec"><h2>Share the result</h2><div class="row noprint" style="margin:14px 0"><button class="btn" id="print" type="button">Print or save as PDF</button><button class="btn alt" id="csv" type="button">Download 25-year cash flow</button><button class="btn alt" id="share" type="button">Copy link to this case</button></div>
-  <p class="small mute">This is a screening estimate from satellite weather, not a bankable yield report. Weather: NASA POWER. Land cover: ESA WorldCover 2021. Water history: EC JRC/Google. Terrain: Mapzen Terrain Tiles and ASF HAND from Copernicus DEM. Grid and protected areas: © OpenStreetMap contributors, and can be incomplete. <a href="method.html#solar">How it works and how accurate it is</a></p></section>
-  <section class="pad" id="compare"><h2>Compare sites</h2><div id="cmp" style="margin-top:12px"></div></section>
-</main></div><footer class="foot"></footer>
+</div>
+<nav class="jump noprint" aria-label="Results"><div class="wrap"><a href="#chance">Will it pay</a><a href="#costSec">Site costs</a><a href="#siteChecks">Site checks</a><a href="#energySec">Energy</a><a href="#compare">Compare sites</a><a href="#shareSec">Share</a></div></nav>
+<section class="sec wrap band" id="chance"><div class="top2"><h2>Try another bid</h2><p class="lede mute" id="histNote"></p></div>
+  <div class="lab"><div class="ctl"><label for="bid">If you bid</label><output id="bidV" for="bid">…</output><input id="bid" type="range" step="0.01"><p id="bidT" aria-live="polite"></p><p class="small mute" id="bidS"></p><button class="btn noprint" type="button" id="useBid">Use this tariff</button></div><div class="dots"><canvas id="dots" role="img" aria-label="1,000 simulated futures placed by the tariff each one needs"></canvas><div class="axis" id="axis" aria-hidden="true"></div></div></div></section>
+<section class="softbg"><div class="sec wrap band" id="costSec"><div class="top2"><h2>What this site costs you</h2><p class="lede mute">Paise each site problem adds to the tariff you need. Work on the longest bar first.</p></div>
+  <div class="split"><div class="hbig" id="costs"></div><div class="white" id="design"><h3>Find a better design</h3><p class="mute" style="margin-bottom:20px">We test mounting, tilt, DC to AC ratio and cleaning schedule on this site’s weather, and pick the mix that needs the lowest tariff.</p><button class="btn noprint" id="opt" type="button">Find the best design</button><div id="optOut" style="margin-top:18px"></div></div></div></div></section>
+<section class="sec wrap band" id="siteChecks"><div class="top2"><h2>What could stop you</h2><div><p class="lede mute" id="checkNote"></p><button class="btn alt sm noprint" id="recheck" type="button" style="margin-top:16px">Run checks again</button></div></div><ul class="chk" id="checks"></ul></section>
+<section class="deep"><div class="sec wrap band" id="energySec"><div class="top2"><h2>Every hour of a typical year</h2><p class="lede mute">Each column is a day and each row is an hour. Brighter means more power, before the grid refuses any.</p></div>
+  <div class="year"><canvas id="heat" role="img" aria-label="Simulated output for every hour of one year"></canvas></div><div class="mon" aria-hidden="true" id="mon"></div>
+  <dl class="num3" id="energy" style="margin:clamp(36px,5vw,72px) 0"></dl>
+  <div class="two"><figure><figcaption><h3>By month</h3><p class="small mute">GWh sent to the grid in a typical year</p></figcaption><div class="chart" id="monthly"></div></figure>
+  <figure><figcaption><h3>Average day</h3><p class="small mute">MW by hour, local time</p></figcaption><div class="chart" id="day"></div><div class="legend" id="dayL"></div></figure></div></div></section>
+<section class="sec wrap band" id="compare"><div class="top2"><h2>Compare sites</h2><p class="lede mute">Save this site, try another, and see which one lets you bid lowest. Sites stay in this browser only.</p></div><div id="cmp"></div></section>
+<section class="close" id="shareSec"><img src="img/bhadla.webp" srcset="img/bhadla-s.webp 1100w, img/bhadla.webp 2000w" sizes="100vw" width="2000" height="1250" loading="lazy" alt=""><div class="wrap"><h2>Take it to your team</h2><p class="lede" id="shareT">A printed summary, the full cash flow, or a link that opens this exact case.</p><div class="row noprint"><button class="btn light" id="print" type="button">Print or save as PDF</button><button class="btn ondark" id="csv" type="button">Download 25-year cash flow</button><button class="btn ondark" id="share" type="button">Copy link to this case</button></div></div></section>
+<section class="wrap" style="padding-block:32px"><p class="small mute" style="max-width:110ch">This is a screening estimate from satellite weather, not a bankable yield report. Weather: NASA POWER. Land cover: ESA WorldCover 2021. Water history: EC JRC/Google. Terrain: Mapzen Terrain Tiles and ASF HAND from Copernicus DEM. Grid and protected areas: © OpenStreetMap contributors, and can be incomplete. <a href="method.html#solar">How it works and how accurate it is</a></p></section>
+</main><footer class="foot"></footer>
 <script src="vendor/leaflet/leaflet.js"></script><script src="vendor/geotiff.js"></script>
 <script type="module" src="js/site.js"></script><script type="module" src="js/solar-app.js"></script>
 </body></html>

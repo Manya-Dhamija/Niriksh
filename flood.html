@@ -4,18 +4,13 @@
 <title>Niriksh Flood: Assam river outlook and flood planning</title>
 <meta name="description" content="A 15-day river outlook for Assam, the chance of flooding next monsoon for every place, and what it would hit: people, fields, schools, hospitals and roads.">
 <link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css">
-<style>
-.sos{background:#fff;font-size:.92rem;padding:9px 20px;border-bottom:1px solid var(--line)}.sos b{white-space:nowrap}.sos a{color:var(--bad)}.sos .wrap{width:100%}
-.opts{display:grid;border:1px solid var(--edge);border-radius:12px;padding:0;margin:0;overflow:hidden}.opts legend{float:left;width:100%;padding:11px 14px;font-weight:500;border-bottom:1px solid var(--line);background:var(--soft)}.opts label{display:grid;grid-template-columns:20px 1fr 12px;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;line-height:1.3}.opts label:last-child{border:0}.opts label:hover{background:#f8f9f7}.opts label:has(:checked){background:#edf3fd}.opts b{font-weight:550}.opts small{display:block;font-weight:400;color:var(--mute)}.opts i{width:12px;height:30px;border-radius:4px}
-.riv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,46%),1fr));gap:8px;margin:20px 0 30px}.riv button{text-align:left;background:var(--soft);border:1.5px solid transparent;border-radius:12px;padding:13px 14px;font:400 .88rem/1.45 var(--font);color:inherit;cursor:pointer}.riv button:hover{background:#e9ece7}.riv button[aria-pressed=true]{border-color:var(--ink);background:#fff}.riv b{display:block;font-size:1.02rem;font-weight:550}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:20px 0 28px;scrollbar-width:none}.tabs button{flex:none;border:1px solid var(--edge);background:#fff;font:500 .97rem var(--font);color:var(--ink);min-height:44px;padding:9px 18px;cursor:pointer;border-radius:99px}.tabs button:hover{background:var(--soft)}.tabs button[aria-selected=true]{color:#fff;background:var(--ink);border-color:var(--ink)}
-@media(min-width:1181px){.main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.map,.lead{height:calc(100vh - 126px);min-height:540px;max-height:660px}}.map.flood{background:#efefef}.todo{padding-left:1.1em;display:grid;gap:9px;max-width:70ch}.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0 26px}
-.st{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 5px #0d120f80}.lead h2{font-size:clamp(1.6rem,2.2vw,2.05rem)}.lead .btn{padding-inline:15px;font-size:.92rem;min-height:42px}#placeSec{background:#edf3fd}
-</style>
-</head><body class="app"><a class="skip" href="#main">Skip to results</a><header class="top"></header>
-<div class="sos"><div class="wrap">In danger now? Call <b><a href="tel:112">112</a></b>, district control room <b><a href="tel:1077">1077</a></b>, or state control room <b><a href="tel:1070">1070</a></b>. This is a planning tool, not an official flood warning.</div></div>
-<div class="tool">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/home.css"><link rel="stylesheet" href="css/pages.css"><link rel="stylesheet" href="css/tool.css">
+</head><body class="app hasos"><a class="skip" href="#main">Skip to results</a><header class="top"></header>
+<div class="sos"><div>In danger now? Call <b><a href="tel:112">112</a></b>, district control room <b><a href="tel:1077">1077</a></b>, or state control room <b><a href="tel:1070">1070</a></b>. This is a planning tool, not an official flood warning.</div></div>
+<main id="main">
+<div class="cock">
+<div class="map" id="map" aria-label="Flood map of Assam"></div>
+<div class="rail" id="rail"><section class="card" id="placeSec" aria-live="polite" hidden></section><section class="card" id="head"></section></div>
 <form class="side" id="form" autocomplete="off">
   <div><h1>Flood desk, Assam</h1><p class="small" id="live" role="status">Loading the river outlook…</p></div>
   <div class="field"><label for="district">Area</label><select id="district"><option value="-1">All of Assam</option></select></div>
@@ -24,17 +19,15 @@
   <div class="field"><label for="q">Check one place</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="q" placeholder="Village or town"><button type="button" class="btn alt" id="find">Find</button></div><ul class="hits" id="hits" hidden></ul><button type="button" class="btn alt sm" id="gps">Use my location</button><p class="small mute">Or click the map.</p></div>
   <p class="status" id="status" role="status"></p>
 </form>
-<main class="main" id="main">
-  <div class="map flood" id="map" aria-label="Flood map of Assam"></div>
-  <section class="pad lead" id="head"></section>
-  <section class="pad" id="placeSec" hidden></section>
-  <nav class="jump noprint" aria-label="Results"><a href="#nextSec">Next monsoon</a><a href="#rivSec">Rivers</a><a href="#roleSec">What to do</a><a href="#trustSec">How far to trust this</a></nav>
-  <section class="pad" id="nextSec"><h2>Next monsoon</h2><div id="nextB"></div></section>
-  <section class="pad" id="rivSec"><h2>Rivers</h2><p class="mute" style="margin-top:8px" id="rivNote"></p><div class="riv" id="riv"></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="hydT"></h3><div class="field noprint" style="width:190px"><label class="small" for="season">Show</label><select id="season"></select></div></div><div class="chart" id="hyd"></div><div class="legend" id="hydL" style="margin-top:8px"></div></section>
-  <section class="pad" id="roleSec"><h2>What do you need to do?</h2><div class="tabs noprint" role="tablist" id="tabs"></div><div id="role" role="tabpanel"></div></section>
-  <section class="pad" id="trustSec"><h2>How far to trust this</h2><div id="trust" class="stack" style="margin-top:12px"></div>
-  <p class="small mute" style="margin-top:18px">River flow: GloFAS, Copernicus Emergency Management Service, through Open-Meteo. Flooded area by district, 1998 to 2023: ISRO/NRSC Flood Hazard Zonation Atlas of Assam. Radar sightings: Sentinel-1 detections by Microsoft AI for Good (Nature Communications, 2025). Rain: India Meteorological Department gauge grid. Land use: ESA WorldCover. Population: WorldPop 2020. Water history: EC JRC/Google. Places, roads and facilities: © OpenStreetMap contributors. District boundaries: geoBoundaries, 2021.</p></section>
-</main></div><footer class="foot"></footer>
+</div>
+<nav class="jump noprint" aria-label="Results"><div class="wrap"><a href="#nextSec">Next monsoon</a><a href="#histSec">Past monsoons</a><a href="#rivSec">Rivers</a><a href="#roleSec">What to do</a><a href="#trustSec">How far to trust this</a></div></nav>
+<section class="sec wrap band" id="nextSec"><h2 class="mute" style="font-size:1.15rem;letter-spacing:-.015em;margin-bottom:18px">Next monsoon</h2><div id="nextB"></div></section>
+<section class="deep"><div class="sec wrap band" id="histSec"><div class="top2"><h2>Every monsoon since 1998</h2><p class="lede mute" id="histT"></p></div><div class="chart" id="nextC"></div><div class="legend" style="margin-top:14px"><span><i style="background:#8cc4ff"></i>Severe year</span><span><i style="background:#3a5f8c"></i>Other years</span></div><p class="mute small" style="margin-top:14px">Square kilometres flooded. ISRO satellite measurements to 2023; 2024 and 2025 are our estimate from rain gauges and river flow.</p></div></section>
+<section class="softbg"><div class="sec wrap band" id="rivSec"><div class="top2"><h2>Rivers, next 15 days</h2><p class="lede mute" id="rivNote"></p></div><div class="white"><div class="row" style="justify-content:space-between;align-items:end;margin-bottom:18px"><h3 id="hydT" style="margin:0;max-width:28ch"></h3><div class="field noprint" style="width:190px"><label class="small" for="season">Show</label><select id="season"></select></div></div><div class="chart" id="hyd"></div><div class="legend" id="hydL" style="margin-top:8px"></div></div><div class="riv" id="riv"></div></div></section>
+<section class="sec wrap band" id="roleSec"><div class="top2"><h2>What do you need to do?</h2><p class="lede mute">Pick your job. Everything below follows the area and the chance you chose on the map.</p></div><div class="tabs noprint" role="tablist" id="tabs"></div><div id="role" role="tabpanel"></div></section>
+<section class="softbg"><div class="sec wrap band" id="trustSec"><div class="top2"><h2>How far to trust this</h2><p class="lede mute">We tested every part on data it had never seen. Use the map to compare areas and plan, not to judge a single building.</p></div><div id="trust"></div>
+  <p class="small mute" style="margin-top:44px;max-width:110ch">River flow: GloFAS, Copernicus Emergency Management Service, through Open-Meteo. Flooded area by district, 1998 to 2023: ISRO/NRSC Flood Hazard Zonation Atlas of Assam. Radar sightings: Sentinel-1 detections by Microsoft AI for Good (Nature Communications, 2025). Rain: India Meteorological Department gauge grid. Land use: ESA WorldCover. Population: WorldPop 2020. Water history: EC JRC/Google. Places, roads and facilities: © OpenStreetMap contributors. District boundaries: geoBoundaries, 2021.</p></div></section>
+</main><footer class="foot"></footer>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="js/site.js"></script><script type="module" src="js/flood-app.js"></script>
 </body></html>

@@ -1,0 +1,17 @@
+/* Every page except home. Uses the same building blocks as home.css. */
+.sec h2+.lede{margin-top:18px}.deep{--grid:#2a332d;--halo:#101512}.deep th,.deep td{border-color:#2c342f}.deep .tip{background:#fff;color:var(--ink)}.deep .chart .lab{fill:#fff}.deep .legend{color:var(--on-deep-mute)}
+.chart text{font-variant-numeric:tabular-nums}
+/* photo opening, used by About, Method and Who it's for */
+.ah{position:relative;color:#fff;isolation:isolate;min-height:min(88svh,840px);display:flex;align-items:flex-end;overflow:hidden;background:#26301f}.ah>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.ah::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b100cf2 0,#0b100c8c 45%,#0b100c40 75%,#0b100c99)}.ah .wrap{padding-block:150px clamp(36px,5vw,72px)}.ah h1{max-width:15ch}.ah .lede{margin-top:22px;max-width:46ch;color:#eef1ec}.ah .row{margin-top:30px}
+/* section links that stay in reach */
+.jump{position:sticky;top:68px;z-index:900;background:#fffffff2;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.app .jump{top:60px}.jump .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.jump a{flex:none;text-decoration:none;font-size:.95rem;font-weight:500;color:#4d5550;padding:15px 14px 13px;border-bottom:2px solid transparent}.jump a:first-child{margin-left:-14px}.jump a:hover,.jump a.on{color:var(--ink)}.jump a.on{border-color:var(--ink)}
+.over .jump{top:68px}
+.num3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px clamp(20px,3vw,48px)}.num3>div{border-top:1px solid currentColor;padding-top:16px}.num3 dt{color:var(--mute);margin-top:8px;max-width:34ch}.num3 dd{font-size:clamp(2rem,3.5vw,3.2rem);letter-spacing:-.05em;line-height:1.05;font-weight:450}.num3 dd small{font-size:1rem;letter-spacing:0;font-weight:400;margin-left:2px}.num3 .s{display:block;font-size:.88rem;color:var(--mute);margin-top:6px}.num3 div{display:flex;flex-direction:column}.deep .num3>div{border-color:#4a554e}.deep .num3 dt,.deep .num3 .s{color:var(--on-deep-mute)}
+.split{display:grid;grid-template-columns:7fr 5fr;gap:clamp(32px,6vw,110px);align-items:start}
+.todo{padding-left:1.1em;display:grid;gap:10px;max-width:70ch}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.num3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.num3{gap:26px 16px}}
+@media print{.jump{display:none}.band{padding-block:18px}.deep{background:#fff!important;color:#000;--grid:#dfe3de;--halo:#fff}.deep .mute,.deep .num3 dt,.deep .num3 .s,.deep .legend,.mon{color:#4a534e!important}.deep .chart text{fill:#4a534e!important}}
+.deep .chart text{fill:var(--on-deep-mute)}.ctl input[type=range]{--rail:#cfd4ce}
+html:has(.jump){scroll-padding-top:116px}.hbig .hb b{font-variant-numeric:tabular-nums}
+.hbig .hb{grid-template-columns:minmax(120px,190px) 1fr 96px;padding:11px 0;font-size:1.05rem}.hbig .hb i{height:26px;border-radius:0 6px 6px 0}
+@media(max-width:600px){.hbig .hb{grid-template-columns:1fr 96px}}

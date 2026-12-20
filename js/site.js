@@ -25,3 +25,20 @@ if (foot) foot.innerHTML = `<div class="wrap"><div class="cols"><div><a class="b
 <div><h4>Trust</h4><a href="method.html">Method and accuracy</a><a href="method.html#data">Data and licences</a><a href="https://github.com/Manya-Dhamija/Niriksh">Source code</a></div>
 <div><h4>Company</h4><a href="about.html">About</a><a href="about.html#contact">Contact</a></div></div>
 <div class="legal"><p>© 2026 Niriksh. Early release. Solar results are for screening and do not replace a bankable yield study. Flood results are not official warnings: follow ASDMA, CWC and your district administration.</p><p>Satellite photographs contain modified Copernicus Sentinel data, 2022 to 2024.</p></div></div>`;
+// Section links: mark the section on screen.
+const jump = document.querySelector('.jump');
+if (jump) {
+  const L = [...jump.querySelectorAll('a')].map((a) => [a, document.querySelector(a.hash)]).filter((x) => x[1]); let on;
+  const mark = () => {
+    const hit = L.filter(([, s]) => s.getClientRects().length && s.getBoundingClientRect().top < innerHeight * 0.4).pop()?.[0]; if (hit === on) return;
+    on?.classList.remove('on'); on = hit; if (on) { on.classList.add('on'); on.parentNode.scrollTo({ left: on.offsetLeft - 40 }); }
+  };
+  addEventListener('scroll', mark, { passive: true }); mark();
+}
+// A link to a section of a page that is still filling in: keep the section in view while content above it loads, until the reader scrolls.
+export function holdHash(h = location.hash) {
+  const el = /^#[\w-]+$/.test(h) && document.querySelector(h); if (!el) return;
+  const go = () => el.scrollIntoView({ behavior: 'instant' }), ro = new ResizeObserver(go), stop = () => { ro.disconnect(); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => removeEventListener(e, stop)); };
+  ro.observe(document.body); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, stop, { passive: true })); setTimeout(stop, 6000); go();
+}
+if (location.pathname.endsWith('method.html')) holdHash();

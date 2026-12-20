@@ -6,10 +6,10 @@ export const YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
 export const HIST = Array.from({ length: 28 }, (_, i) => 1998 + i), MEASURED = 2023;
 /** Level n is all land with at least this chance of flooding in the next monsoon. Places in one level do not all flood in the same year. */
 export const SCENARIOS = [
-  { id: 1, name: 'More likely than not', freq: '50% chance or more next monsoon', land: 'more likely than not to flood next monsoon', min: 0.5, T: 2 },
+  { id: 1, name: 'More likely than not', freq: '50% chance or more', land: 'more likely than not to flood next monsoon', min: 0.5, T: 2 },
   { id: 2, name: '1 in 4 or more', freq: '25% chance or more', land: 'with at least a 1 in 4 chance of flooding next monsoon', min: 0.25, T: 4 },
   { id: 3, name: '1 in 10 or more', freq: '10% chance or more', land: 'with at least a 1 in 10 chance of flooding next monsoon', min: 0.1, T: 10 },
-  { id: 4, name: '1 in 50 or more', freq: '2% chance or more: rare, severe floods', land: 'with at least a 1 in 50 chance of flooding next monsoon', min: 0.02, T: 50 },
+  { id: 4, name: '1 in 50 or more', freq: '2% chance or more, rare floods', land: 'with at least a 1 in 50 chance of flooding next monsoon', min: 0.02, T: 50 },
 ];
 /** Tiles store the chance in 32 steps, evenly spaced in log-odds. */
 export const chance = (step) => (step ? 1 / (1 + Math.exp(5.3 - 0.25 * step)) : 0);
