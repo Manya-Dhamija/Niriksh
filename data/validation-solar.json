@@ -1,0 +1,110 @@
+[
+ {
+  "name": "Bhadla, Rajasthan",
+  "lat": 27.53,
+  "lon": 71.91,
+  "ghi": 2053,
+  "iav": 2.1,
+  "typical": 2020,
+  "fixed": {
+   "niriksh": 1709,
+   "pvgis": 1733,
+   "diff": -1.4
+  },
+  "tracker": {
+   "niriksh": 1994,
+   "pvgis": 2186,
+   "diff": -8.8
+  }
+ },
+ {
+  "name": "Charanka, Gujarat",
+  "lat": 23.9,
+  "lon": 71.19,
+  "ghi": 2019,
+  "iav": 2.8,
+  "typical": 2020,
+  "fixed": {
+   "niriksh": 1674,
+   "pvgis": 1630,
+   "diff": 2.7
+  },
+  "tracker": {
+   "niriksh": 1954,
+   "pvgis": 2052,
+   "diff": -4.8
+  }
+ },
+ {
+  "name": "Pavagada, Karnataka",
+  "lat": 14.1,
+  "lon": 77.28,
+  "ghi": 2041,
+  "iav": 3.3,
+  "typical": 2005,
+  "fixed": {
+   "niriksh": 1631,
+   "pvgis": 1527,
+   "diff": 6.8
+  },
+  "tracker": {
+   "niriksh": 1953,
+   "pvgis": 1941,
+   "diff": 0.6
+  }
+ },
+ {
+  "name": "Rewa, Madhya Pradesh",
+  "lat": 24.48,
+  "lon": 81.57,
+  "ghi": 1866,
+  "iav": 3.5,
+  "typical": 2013,
+  "fixed": {
+   "niriksh": 1549,
+   "pvgis": 1530,
+   "diff": 1.3
+  },
+  "tracker": {
+   "niriksh": 1788,
+   "pvgis": 1916,
+   "diff": -6.7
+  }
+ },
+ {
+  "name": "Kamuthi, Tamil Nadu",
+  "lat": 9.35,
+  "lon": 78.39,
+  "ghi": 2018,
+  "iav": 2,
+  "typical": 2008,
+  "fixed": {
+   "niriksh": 1553,
+   "pvgis": 1472,
+   "diff": 5.5
+  },
+  "tracker": {
+   "niriksh": 1878,
+   "pvgis": 1961,
+   "diff": -4.2
+  }
+ },
+ {
+  "name": "Guwahati, Assam",
+  "lat": 26.14,
+  "lon": 91.74,
+  "ghi": 1599,
+  "iav": 2.5,
+  "typical": 2005,
+  "fixed": {
+   "niriksh": 1358,
+   "pvgis": 1307,
+   "diff": 3.9
+  },
+  "tracker": {
+   "niriksh": 1496,
+   "pvgis": 1570,
+   "diff": -4.7
+  }
+ }
+]

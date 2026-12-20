@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Method and accuracy | Niriksh</title>
+<meta name="description" content="How the Niriksh solar and flood simulators work, how accurate they are, and what they cannot tell you.">
+<link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin><link rel="stylesheet" href="css/site.css">
+<style>.mh{padding-top:clamp(64px,8vw,120px)}.mh h1{max-width:15ch}.mh .row{margin-top:32px}
+.doc{display:block;max-width:820px;margin-left:auto;margin-right:clamp(0px,8vw,140px);font-size:1.06rem;line-height:1.65}.band:has(>.doc){position:relative}.doc h2{margin-bottom:28px}.doc h3{margin:48px 0 12px;font-size:1.4rem;letter-spacing:-.03em}.doc ul{padding-left:1.1em;display:grid;gap:10px;max-width:68ch}.doc p+p{margin-top:16px}
+@media(min-width:1101px){.doc{margin-left:30%;margin-right:0}.doc h2{position:absolute;left:0;max-width:24%}}</style>
+</head><body><a class="skip" href="#main">Skip to content</a><header class="top"></header>
+<main id="main">
+<section class="wrap mh"><h1>How it works, and how wrong it can be</h1><p class="row"><a class="btn alt" href="#solar">Solar</a><a class="btn alt" href="#flood">Flood</a><a class="btn alt" href="#data">Data and licences</a></p></section>
+<section class="wrap band" id="solar"><div class="doc"><h2>Solar</h2>
+<p>We take hourly sunlight, temperature, wind and rain from NASA POWER, choose the most typical year since 2005, and scale each month to its long-term average. For all 8,760 hours we work out the sun’s position, light on the panels, row shading, heat, dust, inverter limits and energy the grid refuses.</p>
+<p>The result goes into a 25-year cash flow with debt, tax and running costs. We repeat it 1,000 times with different weather, build cost, curtailment and connection delay. The safe bid is the tariff that earns your chosen return in 90 of 100 runs.</p>
+<h3>Energy compared with PVGIS 5.3</h3><p class="mute">Yearly kWh for each kWp, one-sided panels, same losses. PVGIS is the European Commission’s solar model. It is another model, not a measured plant.</p><div class="scroll" id="solT" style="margin-top:12px"></div>
+<h3>What it does not do</h3><ul><li>POWER sunlight data covers squares of roughly 100 km, so hills and local haze are missed. Buy site data before you finance.</li><li>Cost defaults are typical Indian figures from public sources. Replace them with your quotes.</li><li>Future curtailment is your input. Nobody publishes a reliable forecast for each substation.</li><li>Site checks use open maps. They do not confirm land title, spare grid capacity or permits.</li></ul></div></section>
+<section class="softbg"><div class="wrap band" id="flood"><div class="doc"><h2>Flood</h2>
+<p><b>River outlook.</b> River flow comes from GloFAS, the Copernicus global flood model. We compare the next 15 days with 42 years of the same model. “Flood level” is the flow reached in about one year in two, so any constant error in the model matters less.</p>
+<p><b>Flooded land.</b> We use Sentinel-1 radar flood detections published by Microsoft AI for Good, for eight monsoons from 2017 to 2024. Each 70 m square is grouped by how many of those years it flooded. Extreme-flood land adds places where satellites saw water between 1984 and 2021, and low ground touching flooded land.</p>
+<p><b>What it hits.</b> We overlay population, land cover, schools, health facilities and main roads.</p>
+<p><b>Land at risk is not one flood.</b> “1 year in 4 or more” adds up every place that floods that often. Those places do not all flood together, so the total is larger than any single year. Replay a year to see a real event. The relief calculator uses a real year.</p>
+<h3>Two choices that change the numbers</h3><ul><li><b>When a square counts as flooded.</b> We require water across about half of it (4 of 9 smaller squares). An earlier version counted any single detection and used a slightly longer season. It gave about 99 lakh people on flooded land in 2022; this version gives about 23 lakh. We chose the stricter rule because otherwise one small detection marks a whole square. We have not checked either against a ground survey.</li><li><b>Which years we use.</b> We left out 2015 and 2016 because the radar passed over Assam too rarely.</li></ul>
+<h3>Test on hidden years</h3><p class="mute">We hide one monsoon, build the map from the other seven, and pick the flood size from that year’s river flow. Caught is the share of flooded land the map marked. Correct is the share of marked land that flooded. Overlap is 1 for a perfect match. The test uses the same radar product as the map, so it measures year-to-year prediction, not radar error.</p><div class="scroll" id="floT" style="margin-top:12px"></div>
+<h3>What it does not do</h3><ul><li>It cannot foresee a broken or cut embankment. In June 2022 Silchar flooded badly, and the river model ranks that year as ordinary there.</li><li>It misses rain flooding in towns, and water hidden by trees and buildings.</li><li>It shows where floods reach, not how deep or fast the water is.</li><li>Population is from 2020 and districts are from 2021. Newer districts are counted inside their old ones.</li><li>The school map is very incomplete: OpenStreetMap lists only a few hundred in the whole state.</li></ul></div></div></section>
+<section class="wrap band" id="data"><div class="doc"><h2>Data and licences</h2><div class="scroll"><table style="min-width:560px"><thead><tr><th>Data</th><th>Used for</th><th>Terms</th></tr></thead><tbody>
+<tr><td><a href="https://power.larc.nasa.gov/">NASA POWER</a></td><td>Solar weather</td><td>Open</td></tr>
+<tr><td><a href="https://open-meteo.com/en/docs/flood-api">Open-Meteo flood API</a> (GloFAS, Copernicus)</td><td>River outlook</td><td>CC BY 4.0; the free service is for non-commercial use</td></tr>
+<tr><td><a href="https://doi.org/10.1038/s41467-025-60973-1">Microsoft AI for Good flood record</a></td><td>Flooded land</td><td>MIT</td></tr>
+<tr><td><a href="https://esa-worldcover.org/">ESA WorldCover 2021</a></td><td>Land use</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://global-surface-water.appspot.com/">JRC Global Surface Water</a></td><td>Water history</td><td>Open, credit EC JRC/Google</td></tr>
+<tr><td><a href="https://www.worldpop.org/">WorldPop</a></td><td>Population</td><td>CC BY 4.0</td></tr>
+<tr><td><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></td><td>Map, search, grid, roads, facilities</td><td>ODbL</td></tr>
+<tr><td><a href="https://www.geoboundaries.org/">geoBoundaries</a></td><td>District borders</td><td>Open, credit source</td></tr>
+<tr><td>Copernicus GLO-30 and Terrain Tiles</td><td>Slope and height</td><td>Open, credit source</td></tr>
+<tr><td>Esri World Imagery and Light Gray Canvas</td><td>Satellite view and flood base map</td><td>Esri terms</td></tr>
+<tr><td><a href="https://dataspace.copernicus.eu/">Copernicus Sentinel-2</a></td><td>Satellite photographs on this site</td><td>Open, contains modified Copernicus Sentinel data, 2022 to 2024</td></tr></tbody></table></div></div></section>
+</main><footer class="foot"></footer><script type="module" src="js/site.js"></script>
+<script type="module">
+import { $, esc, fmt, getJSON } from './js/ui.js';
+const miss = (id) => () => { $(id).innerHTML = '<p>The scores did not load. Reload the page to try again.</p>'; };
+const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+getJSON('data/validation-solar.json').then((d) => { $('#solT').innerHTML = `<table style="min-width:640px"><thead><tr><th>Site</th><th class="r">Fixed, Niriksh</th><th class="r">PVGIS</th><th class="r">Difference</th><th class="r">Tracker, Niriksh</th><th class="r">PVGIS</th><th class="r">Difference</th></tr></thead><tbody>${d.map((s) => `<tr><td>${esc(s.name)}</td>${['fixed', 'tracker'].map((k) => `<td class="r">${fmt(s[k].niriksh)}</td><td class="r">${fmt(s[k].pvgis)}</td><td class="r">${sg(s[k].diff)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }).catch(miss('#solT'));
+getJSON('data/validation-flood.json').then((d) => { $('#floT').innerHTML = `<table style="min-width:560px"><thead><tr><th>River point</th><th class="r">Caught</th><th class="r">Correct</th><th class="r">Overlap</th><th class="r">Overlap, terrain only</th></tr></thead><tbody>${d.map((s) => `<tr><td>${esc(s.name)}</td><td class="r">${Math.round(s.hit * 100)}%</td><td class="r">${Math.round(s.right * 100)}%</td><td class="r">${s.csi.toFixed(2)}</td><td class="r">${s.terrain.toFixed(2)}</td></tr>`).join('')}</tbody></table>`; }).catch(miss('#floT'));
+if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 400);
+</script></body></html>

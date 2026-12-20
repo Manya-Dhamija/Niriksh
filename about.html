@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About and contact | Niriksh</title>
+<meta name="description" content="Why Niriksh exists, what we promise, and how to reach us.">
+<link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin><link rel="stylesheet" href="css/site.css">
+<style>
+.ah{position:relative;color:#fff;isolation:isolate;min-height:min(86svh,820px);display:flex;align-items:flex-end;overflow:hidden;background:#26301f}.ah>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.ah::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b100cf0,#0b100c80 55%,#0b100c70)}.ah .wrap{padding-block:150px clamp(40px,6vw,80px)}.ah h1{max-width:17ch;font-size:clamp(2.3rem,5.2vw,4.6rem)}
+.story{display:grid;grid-template-columns:5fr 7fr;gap:28px clamp(32px,6vw,110px)}.story .lede{font-size:clamp(1.3rem,2.1vw,1.85rem);line-height:1.35;letter-spacing:-.025em}.story .lede+.lede{margin-top:26px}
+.prom{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(32px,6vw,110px);margin-top:clamp(32px,4vw,56px)}.prom div{border-top:1px solid var(--ink);padding:20px 0 44px}.prom h3{font-size:1.45rem;letter-spacing:-.03em;margin-bottom:10px}
+form{background:var(--soft);border-radius:var(--R);padding:clamp(22px,3vw,40px)}
+@media(max-width:900px){.story,.prom{grid-template-columns:minmax(0,1fr)}}
+</style></head><body class="over"><a class="skip" href="#main">Skip to content</a><header class="top"></header>
+<main id="main">
+<section class="ah"><img src="img/kaziranga.webp" srcset="img/kaziranga-s.webp 1100w, img/kaziranga.webp 2000w" sizes="(max-width:700px) 170vw, 100vw" alt="" width="2000" height="1191"><div class="wrap"><h1>The costliest mistakes are made before anyone starts digging</h1></div></section>
+<section class="wrap band story"><h2>Why we exist</h2><div><p class="lede">A solar plant lasts 25 years. An embankment or a relief plan is judged in one bad week. Both are often decided from scattered files and a site visit.</p><p class="lede">Niriksh comes from the word for close observation. We observe a place through satellite and weather records, then simulate what could happen there, so people can change the plan while it is still cheap to change.</p></div></section>
+<section class="softbg"><div class="wrap band"><h2>What we promise</h2><div class="prom"><div><h3>We show how wrong we can be</h3><p class="mute">Solar is compared with another model. Flood is tested on monsoons it has not seen. The scores are published, good or bad.</p></div><div><h3>We say “not checked”</h3><p class="mute">When data is missing we tell you. We do not fill the gap with a guess.</p></div><div><h3>Your project stays with you</h3><p class="mute">Saved sites stay in your browser. Map, weather and search services receive the locations you look up, and nothing else about your project.</p></div><div><h3>We know where to stop</h3><p class="mute">Niriksh helps you choose and prepare. It does not replace a bankable yield study, a hydraulic survey or an official flood warning.</p></div></div></div></section>
+<section class="wrap band" id="contact"><div class="two"><div><h2>Talk to us</h2><p class="lede mute" style="margin-top:20px;max-width:36ch">We are looking for pilot users: solar developers with a shortlist, and district or relief teams in Assam.</p></div>
+<form class="stack" id="cform"><div class="field"><label for="c-who">I am a</label><select id="c-who"><option>Solar developer</option><option>Lender or investor</option><option>District or state official</option><option>Relief organisation</option><option>Insurer</option><option>Researcher</option><option>Something else</option></select></div>
+<div class="field"><label for="c-msg">What are you trying to decide?</label><textarea id="c-msg" rows="5" required placeholder="For example: which of four plots near Jaisalmer to lease"></textarea></div>
+<div><button class="btn">Write the email</button></div><p class="small mute">This opens your email app with the message filled in. Or write to <a href="mailto:hello@niriksh.com">hello@niriksh.com</a>.</p></form></div></section>
+</main><footer class="foot"></footer><script type="module" src="js/site.js"></script>
+<script>document.getElementById('cform').onsubmit=function(e){e.preventDefault();var w=document.getElementById('c-who').value,m=document.getElementById('c-msg').value;location.href='mailto:hello@niriksh.com?subject='+encodeURIComponent('Niriksh: '+w)+'&body='+encodeURIComponent(m)}</script></body></html>

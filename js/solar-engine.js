@@ -1,0 +1,348 @@
+// Niriksh solar engine: hourly plant simulation, project finance, risk.
+// Pure functions, no DOM, so the same file runs in the browser and in tests.
+
+const RAD = Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sum = (a) => a.reduce((s, v) => s + v, 0);
+
+export const DEFAULTS = {
+  // plant
+  acMW: 100, dcac: 1.4, mount: 'tracker', tilt: 25, gcr: 0.4,
+  bifacial: true, albedo: 0.25, gamma: -0.0034, otherLoss: 0.08, inverterEff: 0.983, acLoss: 0.015,
+  // soiling
+  soilRate: 0.35, cleanDays: 14, cleanCostPerMWp: 6000,
+  // grid
+  curtail: 0.05, lineKm: 10, lineCrPerKm: 0.6,
+  // storage
+  bessMW: 0, bessHours: 2, bessCrPerMWh: 1.2, bessEff: 0.86,
+  // costs, crore rupees unless stated
+  dcCrPerMWp: 2.35, acCrPerMW: 0.55, trackerCrPerMWp: 0.35, gradeCrPerMWpPerPct: 0.02, slopePct: 1,
+  landLakhPerAcre: 0.4, landEsc: 0.03, omLakhPerMWp: 4.5, omEsc: 0.04,
+  // finance
+  tariff: 2.55, debt: 0.75, rate: 0.09, tenor: 18, hurdle: 0.14, years: 25, tax: 0.2517, taxDep: 0.4, degr: 0.005, degr1: 0.015,
+  delayMonths: 3,
+};
+
+/** Solar zenith cosine and azimuth (radians, clockwise from north). */
+export function sunPosition(ms, lat, lon) {
+  const n = ms / 86400000 + 2440587.5 - 2451545;
+  const g = (357.528 + 0.9856003 * n) * RAD;
+  const L = 280.46 + 0.9856474 * n;
+  const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const eps = (23.439 - 4e-7 * n) * RAD;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+  const gmst = (280.46061837 + 360.98564736629 * n) * RAD;
+  const ha = gmst + lon * RAD - ra, la = lat * RAD;
+  const cosZ = Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha);
+  const az = Math.atan2(-Math.sin(ha) * Math.cos(dec), Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(ha));
+  const E0 = 1 + 0.033 * Math.cos((2 * Math.PI * (n % 365.25 + 1)) / 365.25);
+  return { cosZ, az, i0: 1361 * E0 };
+}
+
+/**
+ * Weather-dependent part of the simulation: kW of DC per kWp for each hour,
+ * before soiling. Reused across designs that share mount, tilt and GCR.
+ * wx: {t0 (ms UTC of first hour), ghi, dni, dhi, temp, wind, rain} hourly arrays.
+ */
+export function dcPerKwp(wx, lat, lon, p) {
+  const N = wx.ghi.length, out = new Float64Array(N);
+  let poaSum = 0, heatLoss = 0, gross = 0;
+  for (let i = 0; i < N; i++) {
+    const ghi = wx.ghi[i];
+    if (!(ghi > 0)) continue;
+    const s = sunPosition(wx.t0 + (i + 0.5) * 3600000, lat, lon);
+    const cosZ = Math.max(s.cosZ, 0.0);
+    if (cosZ < 0.02) continue;
+    const dhi = Math.min(wx.dhi[i], ghi);
+    const dni = Math.min((ghi - dhi) / Math.max(cosZ, 0.05), 1100);
+    const sinZ = Math.sqrt(1 - cosZ * cosZ);
+    let tilt, cosI, beamFrac = 1;
+    if (p.mount === 'tracker') {
+      // horizontal north-south axis; rotation follows the sun's east-west projection
+      const sx = sinZ * Math.sin(s.az);
+      let rot = Math.atan2(sx, cosZ);
+      const c = Math.cos(rot) / p.gcr; // <1 means rows would shade each other
+      if (Math.abs(c) < 1) rot -= Math.sign(rot) * Math.acos(clamp(c, -1, 1)); // backtrack
+      rot = clamp(rot, -60 * RAD, 60 * RAD);
+      tilt = Math.abs(rot);
+      cosI = sx * Math.sin(rot) + cosZ * Math.cos(rot);
+    } else {
+      tilt = p.tilt * RAD;
+      const face = lat >= 0 ? Math.PI : 0;
+      cosI = cosZ * Math.cos(tilt) + sinZ * Math.sin(tilt) * Math.cos(s.az - face);
+      // row-to-row beam shading from the profile angle
+      const prof = Math.atan2(cosZ, sinZ * Math.cos(s.az - face));
+      if (prof > 0 && prof < Math.PI / 2) {
+        const pitch = 1 / p.gcr;
+        const shadow = Math.cos(tilt) + Math.sin(tilt) / Math.tan(prof);
+        if (shadow > pitch) beamFrac = clamp(pitch / shadow, 0, 1);
+      }
+    }
+    cosI = Math.max(cosI, 0);
+    const iam = cosI > 0.05 ? clamp(1 - 0.05 * (1 / cosI - 1), 0, 1) : 0;
+    const ai = clamp(dni / s.i0, 0, 1);
+    const rb = Math.min(cosI / Math.max(cosZ, 0.087), 8);
+    const sky = dhi * (ai * rb * iam * beamFrac + (1 - ai) * (1 + Math.cos(tilt)) / 2);
+    const front = dni * cosI * iam * beamFrac + sky + ghi * p.albedo * (1 - Math.cos(tilt)) / 2;
+    const rear = p.bifacial ? ghi * p.albedo * 0.7 * 0.5 * (1 - p.gcr) : 0;
+    const poa = front + rear;
+    const w = wx.wind[i] * 0.72; // 10 m wind to module height
+    const tc = wx.temp[i] + poa / (25 + 6.84 * w);
+    const f = 1 + p.gamma * (tc - 25);
+    out[i] = (poa / 1000) * f;
+    poaSum += poa; gross += poa / 1000; heatLoss += (poa / 1000) * (1 - f);
+  }
+  return { dc: out, poa: poaSum / 1000, heatLossFrac: heatLoss / Math.max(gross, 1e-9) };
+}
+
+/** Daily soiling loss fraction. Rain over 5 mm/day or a cleaning resets it. */
+export function soilingSeries(rainHourly, ratePct, cleanDays) {
+  const days = Math.floor(rainHourly.length / 24), loss = new Float64Array(days);
+  // Start part-way through a cycle and run the year twice, so January is not artificially clean.
+  let s = 0, since = 0, cleans = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    cleans = 0;
+    for (let d = 0; d < days; d++) {
+      let r = 0;
+      for (let h = 0; h < 24; h++) r += rainHourly[d * 24 + h] || 0;
+      since++;
+      if (r >= 5) { s = 0; since = 0; }
+      else if (cleanDays && since >= cleanDays) { s = 0; since = 0; cleans++; }
+      else s = Math.min(s + ratePct / 100, 0.3);
+      loss[d] = s;
+    }
+  }
+  return { loss, cleans };
+}
+
+/** Full-year plant run. Energies in MWh for the whole plant. */
+export function simulate(wx, lat, lon, p, cache) {
+  const base = cache || dcPerKwp(wx, lat, lon, p);
+  const N = wx.ghi.length, dcMW = p.acMW * p.dcac;
+  const soil = soilingSeries(wx.rain, p.soilRate, p.cleanDays);
+  const ac = new Float64Array(N), tz = Math.round(lon / 15 * 2) / 2;
+  let soilLoss = 0, clip = 0, clean = 0, prec = 0;
+  const clipH = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const g = base.dc[i] * dcMW * (1 - p.otherLoss); if (!g) continue;
+    const sl = g * soil.loss[Math.min(soil.loss.length - 1, (i / 24) | 0)];
+    const inv = (g - sl) * p.inverterEff;
+    const o = Math.min(inv, p.acMW);
+    soilLoss += sl; clip += inv - o; clipH[i] = inv - o; clean += g;
+    ac[i] = o * (1 - p.acLoss); prec += ac[i];
+  }
+  // Curtailment lands between 10:00 and 15:00 local time, where grids are congested.
+  let mid = 0;
+  const isMid = (i) => { const h = (i + tz) % 24; return h >= 10 && h < 15; };
+  for (let i = 0; i < N; i++) if (isMid(i)) mid += ac[i];
+  const k = mid > 0 ? Math.min(1, p.curtail * prec / mid) : 0;
+  let exportE = 0, curtailed = 0, fromBess = 0, soc = 0;
+  const cap = p.bessMW * p.bessHours;
+  const monthly = new Float64Array(12), profile = new Float64Array(24), profBase = new Float64Array(24), profBess = new Float64Array(24);
+  for (let i = 0; i < N; i++) {
+    const cut = isMid(i) ? ac[i] * k : 0;
+    let e = ac[i] - cut, spare = cut + clipH[i], b = 0;
+    const lh = Math.floor(((i + tz) % 24 + 24) % 24);
+    if (cap > 0) {
+      if (spare > 0 && soc < cap) {
+        const c = Math.min(spare, p.bessMW, cap - soc); soc += c; spare -= c;
+      } else if (lh >= 18 && soc > 0) {
+        b = Math.min(soc, p.bessMW, Math.max(0, p.acMW - e)); soc -= b; b *= p.bessEff; fromBess += b;
+      }
+    }
+    curtailed += Math.min(spare, cut);
+    exportE += e + b;
+    monthly[new Date(wx.t0 + i * 3600000).getUTCMonth()] += e + b;
+    profile[lh] += e; profBase[lh] += ac[i]; profBess[lh] += b;
+  }
+  const days = N / 24;
+  return {
+    hourly: ac, tz, energy: exportE, dcMW, specific: exportE / dcMW, cuf: exportE / (p.acMW * N),
+    potential: prec, curtailed, fromBess, clip: clip / Math.max(clean, 1e-9), soiling: soilLoss / Math.max(clean, 1e-9),
+    heat: base.heatLossFrac, poa: base.poa, cleans: soil.cleans, monthly: [...monthly],
+    profile: [...profile].map((v) => v / days), profBase: [...profBase].map((v) => v / days), profBess: [...profBess].map((v) => v / days),
+  };
+}
+
+/** Module area at 21.5% efficiency, spread by GCR, plus 25% for roads and yard. */
+export const landAcres = (p) => (p.acMW * p.dcac * 1000 / 0.215 / p.gcr * 1.25) / 4046.86;
+
+export function capex(p) {
+  const dc = p.acMW * p.dcac;
+  const parts = {
+    modules: dc * p.dcCrPerMWp,
+    tracker: p.mount === 'tracker' ? dc * p.trackerCrPerMWp : 0,
+    ac: p.acMW * p.acCrPerMW,
+    line: p.lineKm * p.lineCrPerKm,
+    grading: dc * p.gradeCrPerMWpPerPct * Math.max(0, p.slopePct - 2),
+    storage: p.bessMW * p.bessHours * p.bessCrPerMWh,
+  };
+  return { parts, total: sum(Object.values(parts)) };
+}
+
+export function irr(cf) {
+  const npv = (r) => { let v = 0; for (let i = cf.length - 1; i >= 0; i--) v = v / (1 + r) + cf[i]; return v; };
+  let a = -0.6, b = 1.5;
+  if (npv(a) < 0) return -0.6;
+  if (npv(b) > 0) return 1.5;
+  for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (npv(m) > 0) a = m; else b = m; }
+  return (a + b) / 2;
+}
+
+/**
+ * Yearly cash flows in crore rupees.
+ * s: scenario multipliers {yield, capex, om, delay (months), years:[per-year resource factor]}
+ */
+export function cashflow(p, sim, tariff, s = {}) {
+  const cx = capex(p).total * (s.capex ?? 1);
+  const delay = s.delay ?? p.delayMonths;
+  const idc = cx * p.debt * p.rate * (delay / 12); // interest while waiting for the grid
+  const cost = cx + idc, debt = cost * p.debt, eq = cost - debt;
+  const emi = debt * p.rate / (1 - Math.pow(1 + p.rate, -p.tenor));
+  const dc = p.acMW * p.dcac, acres = landAcres(p);
+  let bal = debt, wdv = cost, lossCf = 0, minDscr = Infinity, dscrSum = 0;
+  const equity = [-eq], project = [-cost], energy = [];
+  for (let y = 1; y <= p.years; y++) {
+    const deg = (1 - p.degr1) * Math.pow(1 - p.degr, y - 1);
+    const e = sim.energy * (s.yield ?? 1) * (s.years ? s.years[y - 1] : 1) * deg; // MWh
+    const rev = e * tariff / 1e4; // MWh x Rs/kWh = thousand Rs; /1e4 = crore
+    const om = (dc * p.omLakhPerMWp / 100) * Math.pow(1 + p.omEsc, y - 1) * (s.om ?? 1)
+      + (sim.cleans * dc * p.cleanCostPerMWp / 1e7) * Math.pow(1 + p.omEsc, y - 1)
+      + (acres * p.landLakhPerAcre / 100) * Math.pow(1 + p.landEsc, y - 1);
+    const bessSwap = y === 13 && p.bessMW ? p.bessMW * p.bessHours * p.bessCrPerMWh * 0.5 : 0;
+    const ebitda = rev - om;
+    const int = y <= p.tenor ? bal * p.rate : 0, prin = y <= p.tenor ? emi - int : 0;
+    bal -= prin;
+    const dep = wdv * p.taxDep; wdv -= dep;
+    let ti = ebitda - int - dep + lossCf;
+    if (ti < 0) { lossCf = ti; ti = 0; } else lossCf = 0;
+    const tax = ti * p.tax;
+    if (y <= p.tenor) { const d = (ebitda - tax) / emi; minDscr = Math.min(minDscr, d); dscrSum += d; }
+    equity.push(ebitda - int - prin - tax - bessSwap); project.push(ebitda - tax - bessSwap); energy.push(e);
+  }
+  return { equity, project, energy, cost, eq, minDscr, avgDscr: dscrSum / p.tenor };
+}
+
+/** Lowest tariff at which equity earns the hurdle return. */
+export function requiredTariff(p, sim, s) {
+  const npv = (t) => { const c = cashflow(p, sim, t, s).equity; let v = 0; for (let i = c.length - 1; i >= 0; i--) v = v / (1 + p.hurdle) + c[i]; return v; };
+  let a = 0.2, b = 30;
+  for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (npv(m) > 0) b = m; else a = m; }
+  return (a + b) / 2;
+}
+
+/** Small seeded generator so a project always gives the same answer. */
+export function rng(seed = 1) {
+  let s = seed >>> 0;
+  const u = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { u, n: () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()) };
+}
+export const pct = (arr, q) => { const a = Float64Array.from(arr).sort(); const i = (a.length - 1) * q, f = Math.floor(i); return a[f] + (a[Math.min(f + 1, a.length - 1)] - a[f]) * (i - f); };
+
+/**
+ * Monte Carlo over the things that usually break a solar business case.
+ * iav: year-to-year variation of irradiance at this site (fraction).
+ */
+export function risk(p, sim, iav, runs = 1000) {
+  const r = rng(7), irrs = [], req = [], en = [], dscr = [];
+  for (let i = 0; i < runs; i++) {
+    const modelErr = 1 + 0.045 * r.n();
+    // curtailment is skewed: usually near plan, sometimes far worse
+    const cut = Math.min(0.6, p.curtail * Math.exp(0.6 * r.n() - 0.18));
+    const s = {
+      yield: modelErr * (1 - cut) / (1 - p.curtail),
+      capex: 1 + 0.02 + 0.06 * r.n(),
+      om: 1 + 0.1 * r.n(),
+      delay: p.delayMonths * (-Math.log(1 - r.u() * 0.98)),
+      years: Array.from({ length: p.years }, () => 1 + iav * r.n()),
+    };
+    const c = cashflow(p, sim, p.tariff, s);
+    irrs.push(irr(c.equity)); dscr.push(c.avgDscr); en.push(c.energy[0] / (1 - p.degr1));
+    req.push(requiredTariff(p, sim, s));
+  }
+  return {
+    runs, irrs, req, energy: { p50: pct(en, 0.5), p75: pct(en, 0.25), p90: pct(en, 0.1), p99: pct(en, 0.01) },
+    irr: { p10: pct(irrs, 0.1), p50: pct(irrs, 0.5), p90: pct(irrs, 0.9) },
+    bid: { p50: pct(req, 0.5), p75: pct(req, 0.75), p90: pct(req, 0.9) },
+    pHurdle: irrs.filter((v) => v >= p.hurdle).length / runs,
+    dscr: { p10: pct(dscr, 0.1), p50: pct(dscr, 0.5) },
+  };
+}
+
+/** What each site condition adds to the required tariff, in paise per unit. */
+export function siteCosts(wx, lat, lon, p, cache) {
+  const ref = requiredTariff(p, simulate(wx, lat, lon, p, cache));
+  const without = (patch, c = cache) => { const q = { ...p, ...patch }; return (ref - requiredTariff(q, simulate(wx, lat, lon, q, c))) * 100; };
+  const items = [
+    ['Dust and cleaning', without({ soilRate: 0, cleanDays: 0 })],
+    ['Grid curtailment', without({ curtail: 0 })],
+    ['Line to the substation', without({ lineKm: 0 })],
+    ['Waiting for the grid', without({ delayMonths: 0 })],
+    ['Heat', without({ gamma: 0 }, dcPerKwp(wx, lat, lon, { ...p, gamma: 0 }))],
+    ['Earthwork on slopes', without({ slopePct: 0 })],
+    ['Land lease', without({ landLakhPerAcre: 0 })],
+  ];
+  return { ref, items: items.map(([name, paise]) => ({ name, paise })).sort((a, b) => b.paise - a.paise) };
+}
+
+/** Search mount, DC/AC ratio and cleaning interval for the lowest required tariff. */
+export function optimise(wx, lat, lon, p) {
+  const rows = [];
+  for (const mount of ['fixed', 'tracker']) {
+    const tilts = mount === 'fixed' ? [10, 15, 20, 25, 30] : [0];
+    let best = null;
+    for (const tilt of tilts) {
+      const q = { ...p, mount, tilt }, c = dcPerKwp(wx, lat, lon, q);
+      for (let dcac = 1.1; dcac < 1.75; dcac += 0.1) {
+        const w = { ...q, dcac: Math.round(dcac * 10) / 10 };
+        const t = requiredTariff(w, simulate(wx, lat, lon, w, c));
+        rows.push({ mount, tilt, dcac: w.dcac, tariff: t });
+        if (!best || t < best.t) best = { t, w, c };
+      }
+    }
+    for (const cleanDays of [5, 7, 10, 14, 21, 30, 45, 0]) {
+      const w = { ...best.w, cleanDays };
+      rows.push({ mount, tilt: w.tilt, dcac: w.dcac, cleanDays, tariff: requiredTariff(w, simulate(wx, lat, lon, w, best.c)) });
+    }
+  }
+  const top = rows.reduce((a, b) => (b.tariff < a.tariff ? b : a));
+  return { rows, best: { mount: top.mount, tilt: top.tilt || p.tilt, dcac: top.dcac, cleanDays: top.cleanDays ?? p.cleanDays, tariff: top.tariff } };
+}
+
+/** NASA POWER hourly JSON -> engine weather arrays. Missing values (-999) are filled from the previous day. */
+export function parsePower(json) {
+  const P = json.properties.parameter, keys = Object.keys(P.ALLSKY_SFC_SW_DWN).sort();
+  const k0 = keys[0], t0 = Date.UTC(+k0.slice(0, 4), +k0.slice(4, 6) - 1, +k0.slice(6, 8), +k0.slice(8, 10));
+  let filled = 0;
+  const col = (name) => {
+    const a = new Float64Array(keys.length);
+    keys.forEach((k, i) => { const v = P[name][k]; if (v > -900) a[i] = v; else { a[i] = i >= 24 ? a[i - 24] : 0; filled++; } });
+    return a;
+  };
+  return { t0, ghi: col('ALLSKY_SFC_SW_DWN'), dhi: col('ALLSKY_SFC_SW_DIFF'), temp: col('T2M'), wind: col('WS10M'), rain: col('PRECTOTCORR'), filled };
+}
+
+/** Monthly record -> annual totals, long-term monthly means and the most typical year. */
+export function climatology(json) {
+  const m = json.properties.parameter.ALLSKY_SFC_SW_DWN, years = {}, mon = Array.from({ length: 12 }, () => []);
+  for (const [k, v] of Object.entries(m)) {
+    const mm = +k.slice(4); if (mm > 12 || v < -900) continue;
+    (years[k.slice(0, 4)] ??= [])[mm - 1] = v; mon[mm - 1].push(v);
+  }
+  const D = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const annual = Object.entries(years).filter(([, a]) => a.filter((v) => v != null).length === 12).map(([y, a]) => ({ year: +y, ghi: sum(a.map((v, i) => v * D[i])) }));
+  const mean = sum(annual.map((a) => a.ghi)) / annual.length;
+  const sd = Math.sqrt(sum(annual.map((a) => (a.ghi - mean) ** 2)) / (annual.length - 1));
+  const typical = annual.filter((a) => a.year >= 2005).reduce((a, b) => (Math.abs(b.ghi - mean) < Math.abs(a.ghi - mean) ? b : a)).year;
+  return { annual, mean, iav: sd / mean, typical, monthly: mon.map((a) => sum(a) / a.length) };
+}
+
+/** Scale the typical year so each month matches its long-term mean. */
+export function scaleToClimate(wx, clim) {
+  const s = new Float64Array(12), n = new Float64Array(12), mo = new Uint8Array(wx.ghi.length);
+  for (let i = 0; i < wx.ghi.length; i++) { mo[i] = new Date(wx.t0 + i * 3600000).getUTCMonth(); s[mo[i]] += wx.ghi[i]; n[mo[i]]++; }
+  const f = clim.monthly.map((v, m) => clamp(v / (s[m] / n[m] * 24 / 1000), 0.8, 1.25));
+  const sc = (a) => a.map((v, i) => v * f[mo[i]]);
+  return { ...wx, ghi: sc(wx.ghi), dhi: sc(wx.dhi) };
+}

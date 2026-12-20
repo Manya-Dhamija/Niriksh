@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niriksh Solar: simulate a solar plant before you build it</title>
+<meta name="description" content="Pick any plot in India. Niriksh runs a solar plant on it hour by hour with NASA weather data, then shows the lowest tariff you can safely bid.">
+<link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css">
+</head><body class="app"><a class="skip" href="#main">Skip to results</a><header class="top"></header>
+<div class="tool">
+<form class="side" id="form" autocomplete="off" novalidate>
+  <div><h1>Solar simulator</h1><p class="mute small">Pick a plot, describe the plant, run 25 years.</p></div>
+  <div class="field"><label for="q">Where is the site?</label>
+    <div class="row" style="flex-wrap:nowrap;gap:8px"><input id="q" placeholder="Village, district or 27.53, 71.91"><button type="button" class="btn alt" id="find">Find</button></div>
+    <ul class="hits" id="hits" hidden></ul>
+    <p class="small mute">Or click the map.</p><button type="button" class="btn alt sm" id="draw">Draw the plot boundary</button></div>
+  <div class="pair">
+    <div class="field"><label for="acMW">Plant size</label><div class="unit"><input id="acMW" type="number" step="any"><span>MW AC</span></div></div>
+    <div class="field"><label for="tariff">Your tariff</label><div class="unit"><input id="tariff" type="number" step="0.01"><span>₹/unit</span></div></div></div>
+  <div class="field"><b>Mounting</b><div class="seg" id="mount"><button type="button" data-v="tracker">Tracker</button><button type="button" data-v="fixed">Fixed tilt</button></div></div>
+  <div class="field"><label for="curtail">Energy the grid will refuse: <output id="curtailO"></output></label><input id="curtail" type="range" min="0" max="40" step="1"><p class="small mute">Called curtailment. Ask your utility: congested areas can lose far more than 5%.</p></div>
+  <div class="field"><label for="delayMonths">Wait for grid connection: <output id="delayO"></output></label><input id="delayMonths" type="range" min="0" max="24" step="1"></div>
+  <div class="field"><label for="bessMW">Battery</label><div class="pair"><div class="unit"><input id="bessMW" type="number" step="any"><span>MW</span></div><div class="unit"><input id="bessHours" type="number" step="0.5" aria-label="Battery hours"><span>hours</span></div></div></div>
+  <details class="adv"><summary>Costs, finance and losses</summary><div class="stack" id="adv" style="padding-top:12px"></div></details>
+  <button class="btn" id="run">Run the simulation</button>
+  <p class="status" id="status" role="status"></p>
+</form>
+<main class="main" id="main">
+  <div class="map noprint" id="map" aria-label="Map of the site"></div>
+  <section class="pad lead" id="verdict"></section>
+  <nav class="jump noprint" aria-label="Results"><a href="#chance">Will it pay</a><a href="#costSec">Site costs</a><a href="#siteChecks">Site checks</a><a href="#energySec">Energy</a><a href="#design">Best design</a><a href="#compare">Compare sites</a><a href="#shareSec">Share</a></nav>
+  <section class="pad half" id="chance"><h2>Will this tariff pay?</h2><p class="mute" id="histNote" style="margin:8px 0 14px"></p><div class="chart" id="hist"></div><div class="legend"><span><i style="background:#0e8a6d"></i>Futures where your tariff is enough</span><span><i style="background:#d3d8d3"></i>Futures where it is not</span></div></section>
+  <section class="pad half" id="costSec"><h2>What this site costs you</h2><p class="mute" style="margin:8px 0 14px">Paise each site problem adds to the tariff you need. Work on the longest bar first.</p><div id="costs"></div></section>
+  <section class="pad" id="siteChecks"><div class="row" style="justify-content:space-between"><h2>Site checks</h2><button class="btn alt sm noprint" id="recheck" type="button">Run checks again</button></div><p class="mute" id="checkNote" style="margin:8px 0 6px"></p><div class="scroll"><table class="checks" style="min-width:640px"><thead><tr><th>Check</th><th>Result</th><th>What we found</th><th>What to do next</th></tr></thead><tbody id="checks"></tbody></table></div></section>
+  <section class="pad" id="energySec"><h2>Energy</h2>
+    <div class="two" style="margin-top:16px"><figure><figcaption><h3>By month</h3><p class="small mute">GWh sent to the grid in a typical year</p></figcaption><div class="chart" id="monthly"></div></figure>
+    <figure><figcaption><h3>Average day</h3><p class="small mute">MW by hour, local time</p></figcaption><div class="chart" id="day"></div><div class="legend" id="dayL"></div></figure></div>
+    <dl class="stats" id="energy" style="margin-top:22px"></dl></section>
+  <section class="pad half" id="design"><h2>Best design for this site</h2><p class="mute" style="margin:8px 0 16px">Tests mounting, tilt, DC to AC ratio and cleaning schedule on this site's weather, and picks the mix that needs the lowest tariff.</p><button class="btn alt noprint" id="opt" type="button">Find the best design</button><div id="optOut" style="margin-top:16px"></div></section>
+  <section class="pad half" id="shareSec"><h2>Share the result</h2><div class="row noprint" style="margin:14px 0"><button class="btn" id="print" type="button">Print or save as PDF</button><button class="btn alt" id="csv" type="button">Download 25-year cash flow</button><button class="btn alt" id="share" type="button">Copy link to this case</button></div>
+  <p class="small mute">This is a screening estimate from satellite weather, not a bankable yield report. Weather: NASA POWER. Land cover: ESA WorldCover 2021. Water history: EC JRC/Google. Terrain: Mapzen Terrain Tiles and ASF HAND from Copernicus DEM. Grid and protected areas: © OpenStreetMap contributors, and can be incomplete. <a href="method.html#solar">How it works and how accurate it is</a></p></section>
+  <section class="pad" id="compare"><h2>Compare sites</h2><div id="cmp" style="margin-top:12px"></div></section>
+</main></div><footer class="foot"></footer>
+<script src="vendor/leaflet/leaflet.js"></script><script src="vendor/geotiff.js"></script>
+<script type="module" src="js/site.js"></script><script type="module" src="js/solar-app.js"></script>
+</body></html>
