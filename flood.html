@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Niriksh Flood: Assam river outlook and flood planning</title>
-<meta name="description" content="A 15-day river outlook for Assam, a map of land that really flooded in eight monsoons, and what each flood would hit: people, fields, schools, hospitals and roads.">
+<meta name="description" content="A 15-day river outlook for Assam, the chance of flooding next monsoon for every place, and what it would hit: people, fields, schools, hospitals and roads.">
 <link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css">
 <style>
@@ -19,7 +19,7 @@
 <form class="side" id="form" autocomplete="off">
   <div><h1>Flood desk, Assam</h1><p class="small" id="live" role="status">Loading the river outlook…</p></div>
   <div class="field"><label for="district">Area</label><select id="district"><option value="-1">All of Assam</option></select></div>
-  <fieldset class="opts" id="scen"><legend>Show land that floods</legend></fieldset>
+  <fieldset class="opts" id="scen"><legend>Chance of flooding next monsoon</legend></fieldset>
   <div class="field"><label for="replay">Or replay a real monsoon</label><select id="replay"><option value="">Choose a year</option></select></div>
   <div class="field"><label for="q">Check one place</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="q" placeholder="Village or town"><button type="button" class="btn alt" id="find">Find</button></div><ul class="hits" id="hits" hidden></ul><button type="button" class="btn alt sm" id="gps">Use my location</button><p class="small mute">Or click the map.</p></div>
   <p class="status" id="status" role="status"></p>
@@ -28,11 +28,12 @@
   <div class="map flood" id="map" aria-label="Flood map of Assam"></div>
   <section class="pad lead" id="head"></section>
   <section class="pad" id="placeSec" hidden></section>
-  <nav class="jump noprint" aria-label="Results"><a href="#rivSec">Rivers</a><a href="#roleSec">What to do</a><a href="#trustSec">How far to trust this</a></nav>
+  <nav class="jump noprint" aria-label="Results"><a href="#nextSec">Next monsoon</a><a href="#rivSec">Rivers</a><a href="#roleSec">What to do</a><a href="#trustSec">How far to trust this</a></nav>
+  <section class="pad" id="nextSec"><h2>Next monsoon</h2><div id="nextB"></div></section>
   <section class="pad" id="rivSec"><h2>Rivers</h2><p class="mute" style="margin-top:8px" id="rivNote"></p><div class="riv" id="riv"></div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="hydT"></h3><div class="field noprint" style="width:190px"><label class="small" for="season">Show</label><select id="season"></select></div></div><div class="chart" id="hyd"></div><div class="legend" id="hydL" style="margin-top:8px"></div></section>
   <section class="pad" id="roleSec"><h2>What do you need to do?</h2><div class="tabs noprint" role="tablist" id="tabs"></div><div id="role" role="tabpanel"></div></section>
   <section class="pad" id="trustSec"><h2>How far to trust this</h2><div id="trust" class="stack" style="margin-top:12px"></div>
-  <p class="small mute" style="margin-top:18px">River flow: GloFAS, Copernicus Emergency Management Service, through Open-Meteo. Flooded land: Sentinel-1 radar detections by Microsoft AI for Good (Nature Communications, 2025). Land use: ESA WorldCover. Population: WorldPop 2020. Water history: EC JRC/Google. Places, roads and facilities: © OpenStreetMap contributors. District boundaries: geoBoundaries, 2021.</p></section>
+  <p class="small mute" style="margin-top:18px">River flow: GloFAS, Copernicus Emergency Management Service, through Open-Meteo. Flooded area by district, 1998 to 2023: ISRO/NRSC Flood Hazard Zonation Atlas of Assam. Radar sightings: Sentinel-1 detections by Microsoft AI for Good (Nature Communications, 2025). Rain: India Meteorological Department gauge grid. Land use: ESA WorldCover. Population: WorldPop 2020. Water history: EC JRC/Google. Places, roads and facilities: © OpenStreetMap contributors. District boundaries: geoBoundaries, 2021.</p></section>
 </main></div><footer class="foot"></footer>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="js/site.js"></script><script type="module" src="js/flood-app.js"></script>

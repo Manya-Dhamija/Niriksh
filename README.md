@@ -3,7 +3,7 @@
 Simulate a decision in software before paying for it on the ground. A static site with two working simulators:
 
 - **Solar** (`solar.html`): hourly plant simulation, 25-year cash flow, 1,000-run risk analysis and live site checks for any plot in India.
-- **Flood, Assam** (`flood.html`): 15-day river outlook, eight replayable monsoons, and exposure for 33 districts, arranged by what each user needs to do.
+- **Flood, Assam** (`flood.html`): chance of flooding next monsoon for every 70 m square, yearly flooded area since 1998, 15-day river outlook, and exposure for 33 districts, arranged by what each user needs to do.
 
 There is no build step and no server. All live data comes from public APIs called by the browser.
 
@@ -29,7 +29,7 @@ Open http://localhost:8123. Run the tests with `npm test` (Node 20 or later). `n
 
 ## Rebuild the flood data
 
-Needs Python with numpy, scipy, rasterio, pandas, pyarrow and pillow, and about 2 GB of downloads. Run in order with the same cache folder: `build_assam_rasters.py`, `build_stations.py`, `build_osm.py`, `build_radar.py`, `build_districts.py`.
+Needs Python with numpy, scipy, rasterio, pandas, pyarrow and pillow, and about 2 GB of downloads. Run in order with the same cache folder: `build_assam_rasters.py`, `build_stations.py`, `build_osm.py`, `build_radar.py`, `build_districts.py`. Then the flood chance model in `tools/flood/`; see its README.
 
 ## Before charging customers
 

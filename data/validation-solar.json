@@ -7,14 +7,14 @@
   "iav": 2.1,
   "typical": 2020,
   "fixed": {
-   "niriksh": 1709,
+   "niriksh": 1729,
    "pvgis": 1733,
-   "diff": -1.4
+   "diff": -0.2
   },
   "tracker": {
-   "niriksh": 1994,
+   "niriksh": 2050,
    "pvgis": 2186,
-   "diff": -8.8
+   "diff": -6.2
   }
  },
  {
@@ -25,14 +25,14 @@
   "iav": 2.8,
   "typical": 2020,
   "fixed": {
-   "niriksh": 1674,
+   "niriksh": 1692,
    "pvgis": 1630,
-   "diff": 2.7
+   "diff": 3.8
   },
   "tracker": {
-   "niriksh": 1954,
+   "niriksh": 2013,
    "pvgis": 2052,
-   "diff": -4.8
+   "diff": -1.9
   }
  },
  {
@@ -43,14 +43,14 @@
   "iav": 3.3,
   "typical": 2005,
   "fixed": {
-   "niriksh": 1631,
+   "niriksh": 1648,
    "pvgis": 1527,
-   "diff": 6.8
+   "diff": 7.9
   },
   "tracker": {
-   "niriksh": 1953,
+   "niriksh": 2014,
    "pvgis": 1941,
-   "diff": 0.6
+   "diff": 3.8
   }
  },
  {
@@ -61,14 +61,14 @@
   "iav": 3.5,
   "typical": 2013,
   "fixed": {
-   "niriksh": 1549,
+   "niriksh": 1569,
    "pvgis": 1530,
-   "diff": 1.3
+   "diff": 2.5
   },
   "tracker": {
-   "niriksh": 1788,
+   "niriksh": 1843,
    "pvgis": 1916,
-   "diff": -6.7
+   "diff": -3.8
   }
  },
  {
@@ -79,14 +79,14 @@
   "iav": 2,
   "typical": 2008,
   "fixed": {
-   "niriksh": 1553,
+   "niriksh": 1571,
    "pvgis": 1472,
-   "diff": 5.5
+   "diff": 6.7
   },
   "tracker": {
-   "niriksh": 1878,
+   "niriksh": 1943,
    "pvgis": 1961,
-   "diff": -4.2
+   "diff": -0.9
   }
  },
  {
@@ -97,14 +97,14 @@
   "iav": 2.5,
   "typical": 2005,
   "fixed": {
-   "niriksh": 1358,
+   "niriksh": 1375,
    "pvgis": 1307,
-   "diff": 3.9
+   "diff": 5.2
   },
   "tracker": {
-   "niriksh": 1496,
+   "niriksh": 1551,
    "pvgis": 1570,
-   "diff": -4.7
+   "diff": -1.2
   }
  }
 ]

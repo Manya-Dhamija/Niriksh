@@ -1,0 +1,6 @@
+[
+ {"name":"15 plants, national solar mission batch I","where":"India, 5 MW each, fixed tilt","measured":"20.33% of full output","diff":0.3,"left":-5.5,"source":"IIASA study of plant records"},
+ {"name":"14 plants, national solar mission batch II","where":"India, 5 to 20 MW, fixed tilt","measured":"21.57% of full output","diff":4.2,"left":-0.7,"source":"IIASA study of plant records"},
+ {"name":"4.7 MW single-axis tracker","where":"Colorado, USA, 2020 to 2022","measured":"Plant meter","diff":4.1,"left":-0.7,"source":"US Department of Energy, PVDAQ 9068"},
+ {"name":"0.9 MW fixed tilt","where":"California, USA, 2018 to 2022","measured":"Plant meter","diff":10.2,"left":7.1,"source":"US Department of Energy, PVDAQ 2107"}
+]

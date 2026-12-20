@@ -13,7 +13,7 @@ async function hero() {
   let yi = 5, raf = 0, timer = 0; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const step = () => { let busy = false; for (let i = 0; i < bits.length; i++) { const t = bits[i] >> yi & 1, d = t - amt[i]; if (d) { busy = true; amt[i] = Math.abs(d) < 0.04 ? t : amt[i] + d * (calm ? 1 : 0.16); } im.data[i * 4 + 3] = amt[i] * 205; } c.putImageData(im, 0, 0); raf = busy ? requestAnimationFrame(step) : 0; };
   $('#yrs').innerHTML = YEARS.map((y, i) => `<button type="button" data-i="${i}">${y}</button>`).join('');
-  const show = (i) => { yi = i; document.querySelectorAll('#yrs button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('#repT').textContent = `${fmt(Math.round(area[i] * 0.001225))} km² flooded around here in ${YEARS[i]}`; if (!raf) raf = requestAnimationFrame(step); };
+  const show = (i) => { yi = i; document.querySelectorAll('#yrs button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('#repT').textContent = `${fmt(Math.round(area[i] * 0.001225))} km² seen under water near here in ${YEARS[i]}`; if (!raf) raf = requestAnimationFrame(step); };
   const run = (on) => { clearInterval(timer); timer = on ? setInterval(() => { if (!document.hidden && scrollY < innerHeight) show((yi + 1) % 8); }, 3200) : 0; $('#play').innerHTML = on ? ICON.pause : ICON.play; $('#play').setAttribute('aria-label', on ? 'Pause the replay' : 'Play the replay'); };
   $('#play').onclick = () => run(!timer); $('#yrs').onclick = (e) => { const b = e.target.closest('button'); if (b) { run(false); show(+b.dataset.i); } };
   show(5); run(!calm);
@@ -22,7 +22,7 @@ hero().catch(() => { $('#repT').textContent = 'The flood replay did not load. Re
 
 // ---------- Assam by year ----------
 async function assam() {
-  const [img, { districts }] = await Promise.all([load('data/assam/overview.png'), getJSON('data/assam/districts.json')]), tot = yearly(districts), top = Math.max(...tot.map((t) => t.area));
+  const [img, { districts }] = await Promise.all([load('data/assam/overview.png'), getJSON('data/assam/districts.json')]), tot = yearly(districts).filter((y) => YEARS.includes(y.year)), top = Math.max(...tot.map((t) => t.area));
   const off = new OffscreenCanvas(img.width, img.height), g = off.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
   const W = img.width, src = g.getImageData(0, 0, W, img.height).data; let x0 = W, x1 = 0, y0 = 1e4, y1 = 0;
   for (let i = 0; i < src.length; i += 4) if (src[i] !== 255) { const x = (i / 4) % W, y = (i / 4 / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -35,7 +35,7 @@ async function assam() {
       im.data.set([...(p.bits >> yi & 1 ? [124, 190, 255] : p.use === 3 ? [58, 104, 150] : [42, 51, 46]), 255], (y * w + x) * 4);
     }
     c.putImageData(im, 0, 0); const t = tot[yi]; document.querySelectorAll('#bars button').forEach((b, i) => b.setAttribute('aria-pressed', i === yi));
-    $('#yrOut').textContent = `${approx(t.area / 100)} km²`; $('#yrSub').textContent = `flooded at some point in the ${t.year} monsoon. About ${approx(t.people)} people live on that land.`;
+    $('#yrOut').textContent = `${approx(t.area / 100)} km²`; $('#yrSub').textContent = `flooded at some point in the ${t.year} monsoon. About ${approx(t.people)} people live on that land. The map shows the part one radar saw.`;
   };
   $('#floCard').textContent = `${fmt(tot[5].people / 1e5, 0)} lakh`; $('#bars').onclick = (e) => { const b = e.target.closest('button'); if (b) draw(+b.dataset.i); }; draw(5);
 }
@@ -63,7 +63,6 @@ async function solar() {
 requestAnimationFrame(() => setTimeout(() => solar().catch(() => { $('#bidT').textContent = 'The example did not load. Open the solar simulator instead.'; $('#solBid').textContent = '–'; }), 50));
 
 // ---------- published accuracy ----------
-Promise.all([getJSON('data/validation-solar.json'), getJSON('data/validation-flood.json')]).then(([s, f]) => {
-  const a = s.flatMap((x) => [x.fixed.diff, x.tracker.diff]), m = (k) => Math.round(f.reduce((t, v) => t + v[k], 0) / f.length * 100);
-  [Math.ceil(Math.max(...a.map(Math.abs))), m('hit'), m('right')].forEach((v, i) => { document.querySelectorAll('#score dd')[i].textContent = v + '%'; });
+Promise.all([getJSON('data/validation-plants.json'), getJSON('data/validation-flood.json')]).then(([s, f]) => {
+  [`${(s.reduce((t, v) => t + Math.abs(v.left), 0) / s.length).toFixed(1)}%`, `${f.where.caught}%`, f.where.calib].forEach((v, i) => { document.querySelectorAll('#score dd')[i].textContent = v; });
 }).catch(() => {});

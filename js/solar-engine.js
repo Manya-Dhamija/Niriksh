@@ -8,7 +8,7 @@ const sum = (a) => a.reduce((s, v) => s + v, 0);
 export const DEFAULTS = {
   // plant
   acMW: 100, dcac: 1.4, mount: 'tracker', tilt: 25, gcr: 0.4,
-  bifacial: true, albedo: 0.25, gamma: -0.0034, otherLoss: 0.08, inverterEff: 0.983, acLoss: 0.015,
+  bifacial: true, albedo: 0.25, gamma: -0.0034, otherLoss: 0.12, inverterEff: 0.983, acLoss: 0.015,
   // soiling
   soilRate: 0.35, cleanDays: 14, cleanCostPerMWp: 6000,
   // grid
@@ -38,6 +38,16 @@ export function sunPosition(ms, lat, lon) {
   const az = Math.atan2(-Math.sin(ha) * Math.cos(dec), Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(ha));
   const E0 = 1 + 0.033 * Math.cos((2 * Math.PI * (n % 365.25 + 1)) / 365.25);
   return { cosZ, az, i0: 1361 * E0 };
+}
+
+// Perez 1990 sky model: brightness coefficients by clearness bin (all-sites composite set, as used by pvlib and PVsyst).
+const PZ = [[1.065, -0.008, 0.588, -0.062, -0.06, 0.072, -0.022], [1.23, 0.13, 0.683, -0.151, -0.019, 0.066, -0.029], [1.5, 0.33, 0.487, -0.221, 0.055, -0.064, -0.026], [1.95, 0.568, 0.187, -0.295, 0.109, -0.152, -0.014], [2.8, 0.873, -0.392, -0.362, 0.226, -0.462, 0.001], [4.5, 1.132, -1.237, -0.412, 0.288, -0.823, 0.056], [6.2, 1.06, -1.6, -0.359, 0.264, -1.127, 0.131], [Infinity, 0.678, -0.327, -0.25, 0.156, -1.377, 0.251]];
+/** Circumsolar and horizon brightness (F1, F2) for one hour. */
+export function perez(dhi, dni, i0, cosZ) {
+  if (dhi <= 0) return [0, 0];
+  const z = Math.acos(clamp(cosZ, 0, 1)), k = 1.041 * z ** 3, eps = ((dhi + dni) / dhi + k) / (1 + k);
+  const am = 1 / (Math.max(cosZ, 0.01) + 0.50572 * (96.07995 - z / RAD) ** -1.6364), del = dhi * am / i0, b = PZ.find((r) => eps < r[0]);
+  return [Math.max(0, b[1] + b[2] * del + b[3] * z), b[4] + b[5] * del + b[6] * z];
 }
 
 /**
@@ -81,9 +91,8 @@ export function dcPerKwp(wx, lat, lon, p) {
     }
     cosI = Math.max(cosI, 0);
     const iam = cosI > 0.05 ? clamp(1 - 0.05 * (1 / cosI - 1), 0, 1) : 0;
-    const ai = clamp(dni / s.i0, 0, 1);
-    const rb = Math.min(cosI / Math.max(cosZ, 0.087), 8);
-    const sky = dhi * (ai * rb * iam * beamFrac + (1 - ai) * (1 + Math.cos(tilt)) / 2);
+    const rb = Math.min(cosI / Math.max(cosZ, 0.087), 8), [f1, f2] = p.sky === 'hay' ? [clamp(dni / s.i0, 0, 1), 0] : perez(dhi, dni, s.i0, cosZ);
+    const sky = Math.max(0, dhi * (f1 * rb * iam * beamFrac + (1 - f1) * (1 + Math.cos(tilt)) / 2 + f2 * Math.sin(tilt)));
     const front = dni * cosI * iam * beamFrac + sky + ghi * p.albedo * (1 - Math.cos(tilt)) / 2;
     const rear = p.bifacial ? ghi * p.albedo * 0.7 * 0.5 * (1 - p.gcr) : 0;
     const poa = front + rear;
