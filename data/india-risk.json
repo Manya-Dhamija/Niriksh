@@ -1,0 +1,95 @@
+{
+  "asOf": "2026-12-22",
+  "sources": {
+    "ir14": { "title": "Ministry of Power and PFC, 14th Annual Integrated Rating and Ranking of Power Distribution Utilities (FY 2024-25), Appendix 5 and results tables", "url": "https://jmkresearch.com/wp-content/uploads/2026/03/14th_Annual_Integrated-Rating-and-Ranking-of-Power-Distribution_Utilities.pdf", "date": "2026-01" },
+    "ember": { "title": "Ember, Transmission gaps are beginning to constrain India's rapid renewables integration", "url": "https://ember-energy.org/app/uploads/2026/05/Transmission-gaps-are-beginning-to-constrain-Indias-rapid-renewables-integration.pdf", "date": "2026-05" },
+    "icra": { "title": "ICRA via pv magazine, One third of India's new renewable capacity faces curtailment", "url": "https://www.pv-magazine.com/2026/07/08/one-third-of-indias-new-renewable-energy-capacity-faces-curtailment-due-to-grid-constraints/", "date": "2026-07" },
+    "crisil": { "title": "Crisil Ratings via pv magazine, 35 GW of renewables at curtailment risk", "url": "https://www.pv-magazine.com/2026/03/17/indias-35-gw-renewable-capacity-at-curtailment-risk-warns-crisil-ratings/", "date": "2026-03" },
+    "jmk": { "title": "JMK Research from Grid-India data, curtailment in September 2026", "url": "https://jmkresearch.com/96-9-gw-of-solar-and-21-7-gw-of-wind-capacity-affected-by-curtailment-in-september-2026/", "date": "2026-10" },
+    "psa": { "title": "TaiyangNews from MNRE, over 43 GW of tendered capacity awaiting buyers", "url": "https://taiyangnews.info/markets/india-over-43-gw-tendered-re-capacity-awaiting-offtakers", "date": "2025-11" },
+    "icra2": { "title": "ICRA via pv magazine, grid and storage readiness (unsigned capacity 40-45 GW in April 2026)", "url": "https://www.pv-magazine.com/2026/08/19/grid-and-storage-readiness-to-drive-next-phase-of-renewable-energy-growth-icra/", "date": "2026-08" },
+    "gib": { "title": "Supreme Court order of 19 December 2025 on the Great Indian Bustard, as reported by Down To Earth", "url": "https://www.downtoearth.org.in/energy/supreme-court-tightens-great-indian-bustard-safeguards-redraws-green-energy-corridor-map-in-rajasthan-and-gujarat", "date": "2025-12" },
+    "ists": { "title": "Phase-out of the inter-state transmission charge waiver, as reported by SolarQuarter", "url": "https://solarquarter.com/2025/08/13/ists-sunset-waiver-end-date-looms-creating-financial-and-operational-risks-for-26-gw-clean-energy-projects/", "date": "2025-08" },
+    "revoke": { "title": "Power Technology, India cancels grid access for 17 GW of delayed projects", "url": "https://www.power-technology.com/news/india-cancels-grid-access-17gw-delayed-renewable-projects/", "date": "2025-09" },
+    "bounds": { "title": "District boundaries: geoBoundaries (DataMeet India community), CC BY 2.5 IN", "url": "https://www.geoboundaries.org/", "date": "2026-11" }
+  },
+  "buyer": {
+    "psaMonthly": 0.032,
+    "psaNote": "From 24.9 GW of buyer agreements signed and 43.9 GW still unsigned for awards made from April 2023 to September 2025. If awards were spread evenly over those 30 months, 36% signed implies a 3.2% chance each month.",
+    "cancelAfter": 12,
+    "cancelNote": "MNRE amended the bidding guidelines so that a letter of award not turned into a contract within 12 months can be cancelled.",
+    "centralPayDays": 30,
+    "dueDays": 45
+  },
+  "build": { "lo": 12, "hi": 18, "note": "Ember: renewable projects are often built within 12 to 18 months." },
+  "zones": {
+    "hot": {
+      "label": "Rajasthan and Gujarat",
+      "curtail": { "median": 0.01, "sd": 0.8 },
+      "curtailNote": "Rajasthan and Gujarat had 79% of India's curtailment in September 2026 with about 45% of its renewable capacity. National curtailment was 1.3% of renewable output in 2025-26. Crisil puts 80% of it on plants with only temporary access, so a plant with firm access loses about 1% a year, sometimes several times that.",
+      "late": 0.6, "lateMedian": 8, "lateSd": 0.5,
+      "lateNote": "Ember: 20 of 45 GW due in 2026-27 may wait over four months for the grid, over 12 GW of it in Rajasthan. Most waits run 4 to 12 months. We assume Rajasthan and Gujarat hold about 20 GW of the 45.",
+      "tgna": [0.35, 0.6],
+      "tgnaNote": "ICRA: plants on temporary access lose 50 to 60% of their output in solar hours. Crisil: 39% of that capacity was curtailed from November 2025 to February 2026, a low season. Temporary-access plants are not paid for it (Ember)."
+    },
+    "mid": {
+      "label": "Rest of northern and western India",
+      "curtail": { "median": 0.005, "sd": 0.8 },
+      "curtailNote": "Outside Rajasthan and Gujarat, curtailment is small in Grid-India data. We assume half a percent a year.",
+      "late": 0.32, "lateMedian": 8, "lateSd": 0.5,
+      "lateNote": "Ember: about 8 GW outside Rajasthan may wait over four months, out of roughly 25 GW due.",
+      "tgna": [0.1, 0.3],
+      "tgnaNote": "Assumed. No published figure for temporary-access losses outside Rajasthan and Gujarat."
+    },
+    "south": {
+      "label": "Southern India",
+      "curtail": { "median": 0.003, "sd": 0.8 },
+      "curtailNote": "Ember found no transmission curtailment at southern pooling stations in early 2026. Karnataka and Tamil Nadu curtailed 21 and 13 GWh in September 2026.",
+      "late": 0.32, "lateMedian": 8, "lateSd": 0.5,
+      "lateNote": "Ember: about 8 GW outside Rajasthan may wait over four months, out of roughly 25 GW due.",
+      "tgna": [0.05, 0.2],
+      "tgnaNote": "Assumed. Southern curtailment has stayed limited even in solar hours (ICRA)."
+    },
+    "east": {
+      "label": "Eastern and north-eastern India",
+      "curtail": { "median": 0.003, "sd": 0.8 },
+      "curtailNote": "Little solar is built here, so curtailment is rare. Assumed.",
+      "late": 0.5, "lateMedian": 12, "lateSd": 0.5,
+      "lateNote": "Ember: no transmission scheme in the east and north-east is expected on time, and half run about a year late.",
+      "tgna": [0.05, 0.2],
+      "tgnaNote": "Assumed."
+    }
+  },
+  "gib": {
+    "districts": { "Jaisalmer": "Rajasthan", "Barmer": "Rajasthan", "Kachchh": "Gujarat" },
+    "note": "The Supreme Court bars new solar plants above 2 MW and new overhead lines above 11 kV in the Great Indian Bustard priority areas: 14,013 km² in Rajasthan, around the Desert National Park in Jaisalmer and Barmer, and 740 km² in Kutch. The boundary is not published as map data."
+  },
+  "ists": [["2025-06-30", 1], ["2026-06-30", 0.75], ["2027-06-30", 0.5], ["2028-06-30", 0.25]],
+  "states": {
+    "Rajasthan": { "zone": "hot", "pay": [88, 63, 51], "utils": [["JVVNL", "B-"], ["AVVNL", "B-"], ["JdVVNL", "B"]] },
+    "Gujarat": { "zone": "hot", "pay": [2, 3, 4], "utils": [["DGVCL", "A+"], ["MGVCL", "A+"], ["PGVCL", "A+"], ["UGVCL", "A+"]] },
+    "Maharashtra": { "zone": "mid", "pay": [113, 109, 94], "utils": [["MSEDCL", "C"]] },
+    "Madhya Pradesh": { "zone": "mid", "pay": [210, 211, 208], "utils": [["MPPaKVVCL", "A"], ["MPPoKVVCL", "B-"], ["MPMKVVCL", "C"]] },
+    "Chhattisgarh": { "zone": "mid", "pay": [114, 108, 82], "utils": [["CSPDCL", "A"]] },
+    "Punjab": { "zone": "mid", "pay": [55, 40, 45], "utils": [["PSPCL", "A+"]] },
+    "Haryana": { "zone": "mid", "pay": [63, 38, 46], "utils": [["DHBVNL", "A"], ["UHBVNL", "A"]] },
+    "Uttar Pradesh": { "zone": "mid", "pay": [179, 163, 159], "utils": [["PVVNL", "A+"], ["DVVNL", "B-"], ["KESCO", "B-"], ["MVVNL", "B-"], ["PuVVNL", "C"]] },
+    "Uttarakhand": { "zone": "mid", "pay": [45, 39, 72], "utils": [["UPCL", "B"]] },
+    "Himachal Pradesh": { "zone": "mid", "pay": [44, 71, 80], "utils": [["HPSEBL", "B"]] },
+    "Delhi": { "zone": "mid", "pay": [142, 141, 133], "utils": [["TPDDL", "B-"], ["BRPL", "B-"], ["BYPL", "B-"]] },
+    "Karnataka": { "zone": "south", "pay": [165, 179, 137], "utils": [["MESCOM", "B"], ["CHESCOM", "B-"], ["HESCOM", "C"], ["GESCOM", "C"], ["BESCOM", "C-"]] },
+    "Andhra Pradesh": { "zone": "south", "pay": [91, 105, 105], "utils": [["APCPDCL", "B"], ["APSPDCL", "B"], ["APEPDCL", "B"]] },
+    "Telangana": { "zone": "south", "pay": [310, 310, 295], "utils": [["TGSPDCL", "C-"], ["TGNPDCL", "C-"]] },
+    "Tamil Nadu": { "zone": "south", "pay": [170, 184, 78], "utils": [["TNPDCL", "B-"]] },
+    "Kerala": { "zone": "south", "pay": [96, 91, 69], "utils": [["KSEBL", "B"]] },
+    "Odisha": { "zone": "east", "pay": [56, 54, 57], "utils": [["TPNODL", "A+"], ["TPCODL", "A+"], ["TPWODL", "A"], ["TPSODL", "B-"]] },
+    "Bihar": { "zone": "east", "pay": [104, 109, 97], "utils": [["NBPDCL", "A"], ["SBPDCL", "A"]] },
+    "Jharkhand": { "zone": "east", "pay": [433, 420, 384], "utils": [["JBVNL", "C-"]] },
+    "West Bengal": { "zone": "east", "pay": [143, 162, 172], "utils": [["WBSEDCL", "A"]] },
+    "Assam": { "zone": "east", "pay": [29, 70, 62], "utils": [["APDCL", "A"]] },
+    "Meghalaya": { "zone": "east", "pay": [273, 212, 193], "utils": [["MePDCL", "B"]] },
+    "Manipur": { "zone": "east", "pay": [104, 76, 74], "utils": [["MSPDCL", "B-"]] },
+    "Tripura": { "zone": "east", "pay": [54, 94, 91], "utils": [["TSECL", "C"]] }
+  },
+  "compare": ["Rajasthan", "Gujarat", "Maharashtra", "Madhya Pradesh", "Karnataka", "Andhra Pradesh", "Tamil Nadu", "Telangana", "Uttar Pradesh", "Punjab"]
+}

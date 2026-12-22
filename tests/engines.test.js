@@ -20,3 +20,26 @@ test('a chance level covers at least as many people as the worst year', () => { 
 test('flooded area matches what ISRO measured', () => { const a = Object.fromEntries(F.yearly(ds).map((y) => [y.year, y.area / 1e5])); for (const [y, v] of [[1998, 9.78], [2009, 2.11], [2020, 12.86], [2022, 12.15], [2023, 7.17]]) assert.ok(Math.abs(a[y] / v - 1) < 0.02, `${y} ${a[y]}`); });
 test('chance steps rise and map to levels', () => { for (let k = 1; k < 32; k++) assert.ok(F.chance(k) > F.chance(k - 1)); assert.equal(F.LEVEL_OF[0], 0); assert.equal(F.LEVEL_OF[31], 1); assert.ok(Math.abs(F.within(0.5, 2) - 0.75) < 1e-9); const p = F.decode(20, 31 | (1 << 5), 4); assert.equal(p.use, 1); assert.deepEqual(p.years, [2019]); });
 test('next monsoon ranges are ordered and weights sum to one', () => { const n = J('data/assam/districts.json').next; assert.ok(Math.abs(n.w.reduce((a, b) => a + b) - 1) < 0.01); for (const x of [n, ...ds.map((d) => d.next)]) for (const k of ['people', 'crop', 'area']) assert.ok(x[k][1] <= x[k][2] && x[k][2] <= x[k][3]); const s = F.severe(ds, n.w); assert.ok(s.p > 0.1 && s.p < 0.6); });
+// route-to-market risk
+import * as RT from '../js/route-engine.js';
+const RD = J('data/india-risk.json'), DIST = J('data/india-districts.json');
+const routeRun = (state, route, runs = 300) => { const pr = RT.profile(RD, state), [p, s] = run({ curtail: pr.z.curtail.median, delayMonths: 0 }); return S.risk(p, s, 0.02, runs, { sample: RT.sampler(RD, pr, route), terms: RT.terms }); };
+test('sites land in the right state and district', () => {
+  const at = (la, lo) => RT.locate(DIST, la, lo);
+  assert.deepEqual(at(27.53, 71.91), { state: 'Rajasthan', district: 'Jodhpur' }); assert.equal(at(17.4, 78.5).state, 'Telangana'); assert.equal(at(14.1, 77.3).state, 'Karnataka'); assert.equal(at(23.9, 69.7).district, 'Kachchh');
+});
+test('legacy risk is unchanged without a route', () => { const [p, s] = run(), a = S.risk(p, s, 0.02, 200), b = S.risk(p, s, 0.02, 200, null); assert.deepEqual(a.bid, b.bid); assert.equal(a.futures.length, 0); });
+test('slow payment and waiting for the grid raise the tariff', () => {
+  const [p, s] = run({ delayMonths: 0 }), t = (x) => S.requiredTariff(p, s, { delay: 0, ...x }), b = t({});
+  assert.ok(t({ pay: 200 }) > b); assert.equal(t({ pay: 40 }), b); assert.ok(t({ lost: s.energy / 2 }) > b);
+});
+test('a slower-paying state needs a higher tariff on the same futures', () => {
+  const r = { ...RT.ROUTE_DEFAULTS, buyer: 'state', stage: 'signed' };
+  assert.ok(routeRun('Telangana', r).bid.p90 > routeRun('Andhra Pradesh', r).bid.p90);
+  assert.equal(routeRun('Telangana', { ...r, buyer: 'central' }).bid.p90, routeRun('Andhra Pradesh', { ...r, buyer: 'central' }).bid.p90);
+});
+test('timeline: a working line and a signed contract start sooner', () => {
+  const tl = (route) => RT.timeline(routeRun('Rajasthan', route).futures, 24), a = tl(RT.ROUTE_DEFAULTS), b = tl({ ...RT.ROUTE_DEFAULTS, stage: 'signed' }), c = tl({ ...RT.ROUTE_DEFAULTS, stage: 'built', grid: 'ready' });
+  assert.ok(a.pBy < b.pBy && b.pBy < c.pBy); assert.equal(c.pBy, 1); assert.ok(Math.abs(a.pPsa12 - (1 - Math.exp(-12 * RD.buyer.psaMonthly))) < 0.08);
+});
+test('transmission waiver steps down by date', () => { assert.equal(RT.istsShare(RD, new Date('2026-03-01')), 0.25); assert.equal(RT.istsShare(RD, new Date('2028-01-01')), 0.75); assert.equal(RT.istsShare(RD, new Date('2029-01-01')), 1); });

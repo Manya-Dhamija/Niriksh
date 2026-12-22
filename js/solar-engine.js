@@ -202,6 +202,8 @@ export function irr(cf) {
 /**
  * Yearly cash flows in crore rupees.
  * s: scenario multipliers {yield, capex, om, delay (months), years:[per-year resource factor]}
+ *    route terms, only when given: lost (MWh taken from the first years while waiting for firm grid access),
+ *    pay (days the buyer takes to pay; days past 45 are carried as receivables at the loan rate)
  */
 export function cashflow(p, sim, tariff, s = {}) {
   const cx = capex(p).total * (s.capex ?? 1);
@@ -210,17 +212,19 @@ export function cashflow(p, sim, tariff, s = {}) {
   const cost = cx + idc, debt = cost * p.debt, eq = cost - debt;
   const emi = debt * p.rate / (1 - Math.pow(1 + p.rate, -p.tenor));
   const dc = p.acMW * p.dcac, acres = landAcres(p);
-  let bal = debt, wdv = cost, lossCf = 0, minDscr = Infinity, dscrSum = 0;
+  let bal = debt, wdv = cost, lossCf = 0, minDscr = Infinity, dscrSum = 0, lostLeft = s.lost || 0;
+  const late = Math.max(0, (s.pay ?? 0) - 45) / 365;
   const equity = [-eq], project = [-cost], energy = [];
   for (let y = 1; y <= p.years; y++) {
     const deg = (1 - p.degr1) * Math.pow(1 - p.degr, y - 1);
-    const e = sim.energy * (s.yield ?? 1) * (s.years ? s.years[y - 1] : 1) * deg; // MWh
+    let e = sim.energy * (s.yield ?? 1) * (s.years ? s.years[y - 1] : 1) * deg; // MWh
+    if (lostLeft > 0) { const t = Math.min(lostLeft, e); e -= t; lostLeft -= t; }
     const rev = e * tariff / 1e4; // MWh x Rs/kWh = thousand Rs; /1e4 = crore
     const om = (dc * p.omLakhPerMWp / 100) * Math.pow(1 + p.omEsc, y - 1) * (s.om ?? 1)
       + (sim.cleans * dc * p.cleanCostPerMWp / 1e7) * Math.pow(1 + p.omEsc, y - 1)
       + (acres * p.landLakhPerAcre / 100) * Math.pow(1 + p.landEsc, y - 1);
     const bessSwap = y === 13 && p.bessMW ? p.bessMW * p.bessHours * p.bessCrPerMWh * 0.5 : 0;
-    const ebitda = rev - om;
+    const ebitda = rev - om - rev * late * p.rate;
     const int = y <= p.tenor ? bal * p.rate : 0, prin = y <= p.tenor ? emi - int : 0;
     bal -= prin;
     const dep = wdv * p.taxDep; wdv -= dep;
@@ -253,19 +257,21 @@ export const pct = (arr, q) => { const a = Float64Array.from(arr).sort(); const 
  * Monte Carlo over the things that usually break a solar business case.
  * iav: year-to-year variation of irradiance at this site (fraction).
  */
-export function risk(p, sim, iav, runs = 1000) {
-  const r = rng(7), irrs = [], req = [], en = [], dscr = [];
+export function risk(p, sim, iav, runs = 1000, route = null) {
+  const r = rng(7), irrs = [], req = [], en = [], dscr = [], futures = [];
   for (let i = 0; i < runs; i++) {
-    const modelErr = 1 + 0.045 * r.n();
-    // curtailment is skewed: usually near plan, sometimes far worse
-    const cut = Math.min(0.6, p.curtail * Math.exp(0.6 * r.n() - 0.18));
+    const modelErr = 1 + 0.045 * r.n(), f = route ? route.sample(r) : null;
+    // curtailment is skewed: usually near plan, sometimes far worse; with a route it comes from the state's record
+    const cut = f ? f.curtail : Math.min(0.6, p.curtail * Math.exp(0.6 * r.n() - 0.18));
     const s = {
       yield: modelErr * (1 - cut) / (1 - p.curtail),
       capex: 1 + 0.02 + 0.06 * r.n(),
       om: 1 + 0.1 * r.n(),
       delay: p.delayMonths * (-Math.log(1 - r.u() * 0.98)),
       years: Array.from({ length: p.years }, () => 1 + iav * r.n()),
+      ...(f ? route.terms(f, sim) : {}),
     };
+    if (f) futures.push(f);
     const c = cashflow(p, sim, p.tariff, s);
     irrs.push(irr(c.equity)); dscr.push(c.avgDscr); en.push(c.energy[0] / (1 - p.degr1));
     req.push(requiredTariff(p, sim, s));
@@ -276,6 +282,7 @@ export function risk(p, sim, iav, runs = 1000) {
     bid: { p50: pct(req, 0.5), p75: pct(req, 0.75), p90: pct(req, 0.9) },
     pHurdle: irrs.filter((v) => v >= p.hurdle).length / runs,
     dscr: { p10: pct(dscr, 0.1), p50: pct(dscr, 0.5) },
+    futures,
   };
 }
 

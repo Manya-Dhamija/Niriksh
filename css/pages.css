@@ -15,3 +15,5 @@
 html:has(.jump){scroll-padding-top:116px}.hbig .hb b{font-variant-numeric:tabular-nums}
 .hbig .hb{grid-template-columns:minmax(120px,190px) 1fr 96px;padding:11px 0;font-size:1.05rem}.hbig .hb i{height:26px;border-radius:0 6px 6px 0}
 @media(max-width:600px){.hbig .hb{grid-template-columns:1fr 96px}}
+.pdc{display:grid;gap:4px;margin-top:14px}.pd{display:grid;grid-template-columns:130px 1fr 44px;gap:12px;align-items:center;font-size:.9rem}.pd div{position:relative;height:16px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/33.333% 100%}.pd i{position:absolute;top:3px;bottom:3px;background:#f6d9a6;border-radius:3px}.pd b{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid #fff}.pd.out b{background:var(--bad)}.pd em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.pdx{display:flex;justify-content:space-between;margin:6px 56px 0 142px;font-size:.8rem;color:var(--mute)}
+@media(max-width:600px){.pd{grid-template-columns:96px 1fr 36px;gap:8px}.pdx{margin:6px 44px 0 104px}}
