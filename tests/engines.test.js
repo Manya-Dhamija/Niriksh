@@ -43,3 +43,36 @@ test('timeline: a working line and a signed contract start sooner', () => {
   assert.ok(a.pBy < b.pBy && b.pBy < c.pBy); assert.equal(c.pBy, 1); assert.ok(Math.abs(a.pPsa12 - (1 - Math.exp(-12 * RD.buyer.psaMonthly))) < 0.08);
 });
 test('transmission waiver steps down by date', () => { assert.equal(RT.istsShare(RD, new Date('2026-03-01')), 0.25); assert.equal(RT.istsShare(RD, new Date('2028-01-01')), 0.75); assert.equal(RT.istsShare(RD, new Date('2029-01-01')), 1); });
+// Sthal: plot checks for a project
+import * as E from '../js/sthal-engine.js'; import * as MVT from '../js/mvt.js';
+const SD = J('data/sthal.json');
+const fakeJSON = (hotTemps) => { const T = {}, R = {}; for (let y = 2001; y <= 2012; y++) for (let d = 0; d < 365; d++) { const k = `${y}${String(1 + Math.floor(d / 31)).padStart(2, '0')}${String(1 + d % 28).padStart(2, '0')}${d}`; T[k] = d < hotTemps.length ? hotTemps[d] : 30; R[k] = d === 200 ? 130 : 2; } return { properties: { parameter: { T2M_MAX: T, PRECTOTCORR: R } } }; };
+const fakeClim = (hotTemps) => { const T = {}, R = {}; let i = 0; for (let y = 2001; y <= 2012; y++) for (let d = 0; d < 365; d++) { const k = `${y}${String(1 + Math.floor(d / 31)).padStart(2, '0')}${String(1 + d % 28).padStart(2, '0')}${d}`; T[k] = d < hotTemps.length ? hotTemps[d] : 30; R[k] = d === 200 ? 130 : 2; i++; } return E.climate({ properties: { parameter: { T2M_MAX: T, PRECTOTCORR: R } } }, SD); };
+const plotFacts = (o = {}) => ({ state: 'Gujarat', district: 'Ahmedabad', slope: { mean: 1, steep: 0 }, land: { Grass: 1 }, flood: { recur: 0.02, low: 0.3, wetNear: 0.05 }, hwKm: 3, hwSrc: 'osm', subKm: 8, protect: { name: 'X', d: 30 }, coastKm: 200, clim: fakeClim([41, 41, 41, 39.5, 39.5]), ...o });
+test('flood damage follows the Asia curves', () => { assert.equal(E.damage(SD, 'industrial', 0), 0); assert.equal(E.damage(SD, 'industrial', 0.5), 0.283); assert.ok(Math.abs(E.damage(SD, 'commercial', 0.75) - (0.377 + 0.538) / 2) < 1e-9); assert.equal(E.damage(SD, 'industrial', 20), 1); });
+test('climate counts hot days, warms them, and takes a station correction', () => { const c = fakeClim([41, 41, 41, 39.5, 39.5]); assert.equal(E.climate(fakeJSON([41, 41, 41, 39.5, 39.5]), SD, 1).hot40, 5); assert.equal(E.climate(fakeJSON([41, 41, 41, 39.5, 39.5]), SD, -1.5).hot40, 0); assert.equal(c.hot40, 3); assert.equal(c.vheavy, 1); assert.ok(c.y2050.hot40[0] >= 3 && c.y2050.hot40[2] >= c.y2050.hot40[1]); assert.equal(c.y2050.hot40[2], 5); assert.ok(E.hotDays(c, 2005, 1) === 3 && E.hotDays(c, 2050, 1) === 5); });
+test('flood chance: Assam is measured; elsewhere the range is ordered and floodplains weigh more', () => {
+  const a = E.floodChance({ assam: 0.2 }); assert.equal(a.src, 'assam'); assert.equal(a.mid, 0.2);
+  const dry = E.floodChance({ recur: 0, low: 1, wetNear: 0 }), some = E.floodChance({ recur: 0, low: 1, wetNear: 0.05 }), plain = E.floodChance({ recur: 0, low: 1, wetNear: 0.3 });
+  for (const f of [dry, some, plain]) assert.ok(f.lo <= f.mid && f.mid <= f.hi); assert.ok(dry.mid < some.mid && some.mid < plain.mid && plain.plain);
+});
+test('plot costs are repeatable and move the right way', () => {
+  const x = E.defaults(SD, 'factory', 8), F = E.draws(x.years), base = E.assess(SD, x, plotFacts(), F), tot = (o, xx = x) => E.assess(SD, xx, plotFacts(o), F).total.mean;
+  assert.equal(E.assess(SD, x, plotFacts(), F).total.mean, base.total.mean);
+  assert.ok(tot({ hwKm: 10 }) > base.total.mean); assert.ok(tot({ subKm: 30 }) > base.total.mean); assert.ok(tot({ slope: { mean: 5, steep: 0.1 } }) > base.total.mean);
+  assert.ok(tot({ flood: { recur: 0.2, low: 1, wetNear: 0.3 } }) > base.total.mean); assert.ok(tot({}, { ...x, floor: 2 }) <= base.total.mean);
+  assert.ok(tot({ clim: fakeClim(Array(60).fill(43)) }) > base.total.mean);
+});
+test('raising the floor trades fill now for flood later', () => { const x = E.defaults(SD, 'factory', 8), F = E.draws(x.years), o = E.raiseOptions(SD, x, plotFacts({ flood: { recur: 0.15, low: 1, wetNear: 0.3 } }), F); for (let i = 1; i < o.length; i++) { assert.ok(o[i].flood <= o[i - 1].flood + 1e-9); assert.ok(o[i].fill > o[i - 1].fill); } assert.ok(o[0].pHit > o[3].pHit); });
+test('rules: a sanctuary blocks, an over-pumped state warns a factory, a clean plot is strong', () => {
+  const x = E.defaults(SD, 'factory', 8), F = E.draws(x.years), v = (o, xx = x) => { const s = plotFacts(o), r = E.rules(SD, xx, s); return E.verdict(SD, xx, E.assess(SD, xx, s, F), r); };
+  assert.equal(v({ protect: { name: 'Park', d: 0.2 } }).level, 'bad'); assert.ok(v({ protect: { name: 'Park', d: 0.2 } }).stop.some((r) => r.key === 'protect'));
+  assert.equal(E.rules(SD, x, plotFacts({ state: 'Punjab' })).find((r) => r.key === 'water').level, 'bad');
+  assert.equal(E.rules(SD, E.defaults(SD, 'warehouse', 8), plotFacts({ state: 'Punjab' })).find((r) => r.key === 'water'), undefined);
+  assert.equal(v({ flood: { recur: 0, low: 0, wetNear: 0 }, hwKm: 0.5, subKm: 2 }).level, 'good');
+  assert.equal(E.rules(SD, x, plotFacts({ district: 'Kachchh' })).find((r) => r.key === 'quake').finding.startsWith('Zone V'), true);
+});
+test('distance to a line and nearby plots', () => { assert.ok(Math.abs(E.lineKm([[[72, 23], [73, 23]]], 23.1, 72.5) - 11.13) < 0.05); const c = E.candidates(23, 72); assert.equal(c.length, 14); assert.ok(c.every((p) => Math.abs(C_km(23, 72, p.lat, p.lon) - p.km) < 0.2)); });
+const C_km = (a, b, c, d) => { const R = Math.PI / 180, s = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(s)); };
+test('road tiles decode to major roads near Sanand', () => { const L = MVT.lines(new Uint8Array(readFileSync(new URL('./fixtures/roads-10-717-444.pbf', import.meta.url))), 'transportation', (p) => ['motorway', 'trunk', 'primary'].includes(p.class), 10, 717, 444); assert.ok(L.length > 50); assert.ok(L.flat().every(([lo, la]) => lo > 71.9 && lo < 72.6 && la > 22.7 && la < 23.3)); assert.ok(E.lineKm(L, 22.95, 72.33) < 3); });
+test('state names in the plot data match the district borders', () => { const st = new Set(DIST.map((d) => d[0])); for (const s of st) { assert.ok(s in SD.groundwater, s); assert.ok(s in SD.seismic.states, s); } });

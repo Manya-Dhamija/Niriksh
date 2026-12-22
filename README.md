@@ -1,7 +1,8 @@
 # Niriksh
 
-Simulate a decision in software before paying for it on the ground. A static site with two working simulators:
+Simulate a decision in software before paying for it on the ground. A static site with three working tools:
 
+- **Site check, Niriksh Sthal** (`sthal.html`): for any plot in India and a warehouse, factory or solar plant, the rules that could stop it, the rupees its floods, heat, roads, ground and grid add over the project's life (1,000 futures), a floor-height trade-off, and cheaper plots nearby.
 - **Solar** (`solar.html`): hourly plant simulation, 25-year cash flow, 1,000-run risk analysis and live site checks for any plot in India.
 - **Flood, Assam** (`flood.html`): chance of flooding next monsoon for every 70 m square, yearly flooded area since 1998, 15-day river outlook, and exposure for 33 districts, arranged by what each user needs to do.
 
@@ -19,8 +20,9 @@ Open http://localhost:8123. Run the tests with `npm test` (Node 20 or later). `n
 
 | Path | What it holds |
 |---|---|
-| `js/solar-engine.js`, `js/flood-engine.js` | The models. Pure functions, no page code |
-| `js/solar-app.js`, `js/flood-app.js`, `js/home.js` | The pages |
+| `js/solar-engine.js`, `js/flood-engine.js`, `js/route-engine.js`, `js/sthal-engine.js` | The models. Pure functions, no page code |
+| `js/solar-app.js`, `js/flood-app.js`, `js/sthal-app.js`, `js/home.js` | The pages |
+| `js/sthal-live.js`, `js/mvt.js` | Live facts for a plot: weather, water history, roads from vector tiles |
 | `js/site-checks.js` | Slope, land cover, water, grid and protected-area checks |
 | `js/flood-text.js` | Household advice in English, Hindi and Assamese |
 | `data/` | Prepared data and published accuracy scores |
@@ -31,9 +33,13 @@ Open http://localhost:8123. Run the tests with `npm test` (Node 20 or later). `n
 
 Needs Python with numpy, scipy, rasterio, pandas, pyarrow and pillow, and about 2 GB of downloads. Run in order with the same cache folder: `build_assam_rasters.py`, `build_stations.py`, `build_osm.py`, `build_radar.py`, `build_districts.py`. Then the flood chance model in `tools/flood/`; see its README.
 
+## Rebuild the site check data
+
+`python tools/sthal/build_coast_access.py CACHE_DIR` rebuilds the coast, fallback roads and towns. State figures in `data/sthal.json` are typed in from the sources listed in that file.
+
 ## Before charging customers
 
-- Open-Meteo's free API is for non-commercial use. Buy a plan or run your own copy.
+- Open-Meteo's free API is for non-commercial use. The flood desk and the site check's weather use it. Buy a plan or run your own copy.
 - OpenStreetMap's public tile and search servers are for light use. Move to a paid provider as traffic grows.
 - Have a native speaker review the Hindi and Assamese text.
 

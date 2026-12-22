@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niriksh Sthal: check a plot before you buy or build</title>
+<meta name="description" content="Pick any plot in India and say what you will build: a warehouse, a factory or a solar plant. Niriksh Sthal finds what could stop it, prices the flood, heat, road and grid risks in rupees over the project’s life, and points to better plots nearby.">
+<link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/home.css"><link rel="stylesheet" href="css/pages.css"><link rel="stylesheet" href="css/tool.css">
+</head><body class="app"><a class="skip" href="#main">Skip to results</a><header class="top"></header>
+<main id="main">
+<div class="cock">
+<div class="map" id="map" aria-label="Map of the plot"></div>
+<div class="rail" id="rail"><section class="card" id="verdict" aria-live="polite"><p class="mute">Pick a plot</p><h2>Click the map, search for a place, or draw the plot</h2><p class="mute">Then say what you will build. The check takes about half a minute.</p></section></div>
+<form class="side" id="form" autocomplete="off" novalidate>
+  <div><p class="eyebrow">Niriksh Sthal</p><h1>Site check</h1><p class="mute small">Is this plot right for what you want to build? Rules, risks and rupees, before you pay for it.</p></div>
+  <div class="field"><label for="q">Where is the plot?</label>
+    <div class="row" style="flex-wrap:nowrap;gap:8px"><input id="q" placeholder="Village, district or 19.30, 73.03"><button type="button" class="btn alt" id="find">Find</button></div>
+    <ul class="hits" id="hits" hidden></ul>
+    <p class="small mute">Or click the map.</p><button type="button" class="btn alt sm" id="draw">Draw the plot boundary</button></div>
+  <div class="field"><b>What will you build?</b><div class="seg" id="project"><button type="button" data-v="warehouse">Warehouse</button><button type="button" data-v="factory">Factory</button><button type="button" data-v="solar">Solar plant</button></div></div>
+  <div class="field"><label for="intent">Your plan</label><select id="intent"><option value="both">Buy the land and build</option><option value="buy">Buy the land only</option><option value="build">Build on land I already have</option></select></div>
+  <div class="field" id="acresF"><label for="acres">Plot size</label><div class="unit"><input id="acres" type="number" step="any"><span>acres</span></div><p class="small mute" id="acresNote"></p></div>
+  <details class="adv"><summary>Costs and assumptions</summary><div class="stack" id="adv" style="padding-top:12px"></div></details>
+  <button class="btn" id="run">Check this plot</button>
+  <p class="status" id="status" role="status"></p>
+</form>
+</div>
+<nav class="jump noprint" aria-label="Results"><div class="wrap"><a href="#rulesSec">What could stop you</a><a href="#costSec">What it costs</a><a href="#climSec">Climate</a><a href="#nearSec">Better plots nearby</a><a href="#buySec">Before you buy</a><a href="#compare">Compare plots</a><a href="#shareSec">Share</a></div></nav>
+<section class="sec wrap band" id="rulesSec"><div class="top2"><h2>What could stop you</h2><p class="lede mute" id="rulesNote">Rules, records and the land itself. Each card says whether it is measured, derived or assumed, and where it comes from.</p></div>
+  <ul class="chk risk" id="rules"></ul></section>
+<section class="softbg"><div class="sec wrap band" id="costSec"><div class="top2"><h2>What this plot costs you</h2><p class="lede mute" id="costNote">Rupees this plot adds over the project’s life, compared with a flat, dry plot beside a highway and a substation. Today’s value, over 1,000 simulated futures.</p></div>
+  <div class="split"><div class="hbig" id="costs"></div><div class="white" id="raiseBox"><h3>Raise the floor?</h3><p class="mute" id="raiseNote" style="margin-bottom:18px"></p><div id="raise"></div></div></div></div></section>
+<section class="deep"><div class="sec wrap band" id="climSec"><div class="top2"><h2>The climate here, now and in 2050</h2><p class="lede mute" id="climNote">Thirty years of daily weather at this place, then the same days warmed by the IPCC’s middle path.</p></div>
+  <dl class="num3" id="clim" style="margin-bottom:clamp(36px,5vw,64px)"></dl>
+  <figure><figcaption><h3>Days of 40 °C or more, each year</h3><p class="small mute" id="hotSrc">ERA5 on a grid about 25 km across, raised 1 °C to match IMD station normals.</p></figcaption><div class="chart" id="hotChart"></div></figure></div></section>
+<section class="sec wrap band" id="nearSec"><div class="top2"><h2>Better plots nearby</h2><p class="lede mute" id="nearNote">We test 14 plots of the same size within about 12 km, on the same futures, and list the ones that cost you less.</p></div><div id="near"></div></section>
+<section class="softbg" id="buyWrap"><div class="sec wrap band" id="buySec"><div class="top2"><h2>Before you pay for the land</h2><p class="lede mute">The checks this plot needs, in order. The first ones are cheapest and can end the deal.</p></div><div class="split"><ol class="todo" id="buyList"></ol><div class="white" id="buyCost"></div></div></div></section>
+<section class="sec wrap band" id="solarSec" hidden><div class="top2"><h2>Now find your bid</h2><p class="lede mute">The solar simulator runs this plot hour by hour for 25 years, adds the state’s record on buyers, grid access and payment, and gives the lowest tariff you can safely bid.</p></div><a class="btn" id="toSolar" href="solar.html">Open this plot in the solar simulator</a></section>
+<section class="sec wrap band" id="compare"><div class="top2"><h2>Compare plots</h2><p class="lede mute">Save this plot, try another, and see them side by side. Plots stay in this browser only.</p></div><div id="cmp"></div></section>
+<section class="close" id="shareSec"><img src="img/sthal.webp" srcset="img/sthal-s.webp 1100w, img/sthal.webp 2000w" sizes="100vw" width="2000" height="1250" loading="lazy" alt=""><div class="wrap"><h2>Take it to your team</h2><p class="lede">A printed report, the numbers as a spreadsheet, or a link that opens this exact plot.</p><div class="row noprint"><button class="btn light" id="print" type="button">Print or save as PDF</button><button class="btn ondark" id="csv" type="button">Download the numbers</button><button class="btn ondark" id="share" type="button">Copy link to this plot</button></div></div></section>
+<section class="wrap" style="padding-block:32px"><p class="small mute" style="max-width:110ch">A screening estimate from satellites, public records and stated assumptions. It is not a title search, a survey, a drainage study or legal advice. Weather: ERA5 (Copernicus) through Open-Meteo, or NASA POWER if that fails. Climate change: IPCC AR6. Flood damage: EU Joint Research Centre curves for Asia. Water history: EC JRC/Google. Height above drainage: ASF HAND from Copernicus DEM. Land cover: ESA WorldCover 2021. Groundwater: CGWB 2025. Roads, grid and protected areas: © OpenStreetMap contributors. Coast, towns and fallback roads: Natural Earth. District borders: geoBoundaries, CC BY 2.5 IN. Sentinel-2 photograph of Bhiwandi’s warehouses: modified Copernicus Sentinel data, 2024. <a href="method.html#sthal">How it works and what it cannot see</a></p></section>
+</main><footer class="foot"></footer>
+<script src="vendor/leaflet/leaflet.js"></script><script src="vendor/geotiff.js"></script>
+<script type="module" src="js/site.js"></script><script type="module" src="js/sthal-app.js"></script>
+</body></html>

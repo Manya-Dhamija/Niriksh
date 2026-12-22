@@ -50,3 +50,10 @@
 @media(max-width:1000px){.chk.risk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.chk.risk{grid-template-columns:minmax(0,1fr)}.track{height:76px}.track .ph{padding:0 8px}}
 @media print{.track .ph{-webkit-print-color-adjust:exact;print-color-adjust:exact}#states .scroll{overflow:visible}}
+/* Sthal */
+.eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a85a00;margin-bottom:4px}
+.pin{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#121614;color:#fff;font:600 .85rem/1 Geist,sans-serif;border:2px solid #fff;box-shadow:0 2px 8px #0006;cursor:pointer}
+#raise tr.me td,#near tr:first-child td{background:#fff6e5}#raise table{min-width:420px}
+#buyCost .stats{grid-template-columns:1fr 1fr}
+@media print{#nearSec .btn,#solarSec{display:none}}
+#raise th,#raise td{white-space:nowrap}

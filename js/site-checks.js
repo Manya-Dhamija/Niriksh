@@ -67,7 +67,7 @@ async function landCover(poly) {
 }
 
 /** Read only the pixels inside the plot from a cloud-hosted GeoTIFF. */
-async function readCog(url, poly, res) {
+export async function readCog(url, poly, res) {
   const im = await (await GeoTIFF.fromUrl(url)).getImage(), [ox, oy] = im.getOrigin(), [w, s, e, n] = bbox(poly);
   const win = [Math.max(0, Math.floor((w - ox) / res)), Math.max(0, Math.floor((oy - n) / res)), Math.min(im.getWidth(), Math.ceil((e - ox) / res)), Math.min(im.getHeight(), Math.ceil((oy - s) / res))];
   if (Math.floor((w - ox) / res) < 0 || Math.floor((oy - n) / res) < 0 || Math.ceil((e - ox) / res) > im.getWidth() || Math.ceil((oy - s) / res) > im.getHeight()) throw new Error('plot crosses a data tile'); // never report on part of a plot
