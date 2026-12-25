@@ -67,22 +67,25 @@ async function landCover(poly) {
 }
 
 /** Read only the pixels inside the plot from a cloud-hosted GeoTIFF. */
-export async function readCog(url, poly, res) {
+/** Pixel values inside the plot. With pos, also each pixel's centre as [lat, lon] (out.pos). */
+export async function readCog(url, poly, res, pos = false) {
   const im = await (await GeoTIFF.fromUrl(url)).getImage(), [ox, oy] = im.getOrigin(), [w, s, e, n] = bbox(poly);
   const win = [Math.max(0, Math.floor((w - ox) / res)), Math.max(0, Math.floor((oy - n) / res)), Math.min(im.getWidth(), Math.ceil((e - ox) / res)), Math.min(im.getHeight(), Math.ceil((oy - s) / res))];
   if (Math.floor((w - ox) / res) < 0 || Math.floor((oy - n) / res) < 0 || Math.ceil((e - ox) / res) > im.getWidth() || Math.ceil((oy - s) / res) > im.getHeight()) throw new Error('plot crosses a data tile'); // never report on part of a plot
-  const [d] = await im.readRasters({ window: win }), ww = win[2] - win[0], out = [];
-  for (let i = 0; i < d.length; i++) if (inside(poly, oy - (win[1] + Math.floor(i / ww) + 0.5) * res, ox + (win[0] + i % ww + 0.5) * res)) out.push(d[i]);
+  const [d] = await im.readRasters({ window: win }), ww = win[2] - win[0], out = [], at = [];
+  for (let i = 0; i < d.length; i++) { const la = oy - (win[1] + Math.floor(i / ww) + 0.5) * res, lo = ox + (win[0] + i % ww + 0.5) * res; if (inside(poly, la, lo)) { out.push(d[i]); if (pos) at.push([la, lo]); } }
+  if (pos) out.pos = at;
   if (!out.length) throw new Error('plot too small');
   return out;
 }
 async function water(poly) {
   const [la, lo] = centre(poly);
   const [hand, occ] = await Promise.all([
-    readCog(`https://glo-30-hand.s3.amazonaws.com/v1/2021/Copernicus_DSM_COG_10_N${pad(Math.floor(la), 2)}_00_E${pad(Math.floor(lo), 3)}_00_HAND.tif`, poly, 1 / 3600),
+    readCog(`https://glo-30-hand.s3.amazonaws.com/v1/2021/Copernicus_DSM_COG_10_N${pad(Math.floor(la), 2)}_00_E${pad(Math.floor(lo), 3)}_00_HAND.tif`, poly, 1 / 3600, true),
     readCog(`https://storage.googleapis.com/global-surface-water/downloads2021/occurrence/occurrence_${Math.floor(lo / 10) * 10}E_${Math.floor(la / 10) * 10 + 10}Nv1_4_2021.tif`, poly, 0.00025),
   ]);
-  return { low: hand.filter((v) => v >= 0 && v < 2).length / hand.length, seen: occ.filter((v) => v > 0 && v <= 100).length / occ.length };
+  // hand: height above the nearest drain for every 30 m cell, with its position, for the flood model
+  return { low: hand.filter((v) => v >= 0 && v < 2).length / hand.length, seen: occ.filter((v) => v > 0 && v <= 100).length / occ.length, hand: { v: Array.from(hand), pos: hand.pos } };
 }
 
 let subs, parks;

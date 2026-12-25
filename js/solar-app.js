@@ -17,7 +17,7 @@ ADV.forEach(([k, , , lo, hi]) => { LIMITS[k] = PCT.has(k) ? [lo / 100, hi / 100]
 const NUM = ['acMW', 'tariff', 'bessMW', 'bessHours', ...ADV.map((a) => a[0])];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-let p = { ...S.DEFAULTS, delayMonths: 0 }, site, wx, clim, last, checks, wxKey = '', busy = false, token = 0, lineFor = '', slopeFor = '', checkFor = '';
+let p = { ...S.DEFAULTS, delayMonths: 0 }, site, wx, clim, last, checks, wxKey = '', busy = false, token = 0, lineFor = '', slopeFor = '', checkFor = '', dustFor = '', dust = null;
 let route = { ...RT.ROUTE_DEFAULTS }, RD, where, rdP, dsP;
 // Loaded once and kept; a failed load is retried on the next run.
 const riskData = () => (rdP ??= getJSON('data/india-risk.json').catch((e) => { rdP = null; throw e; }));
@@ -117,6 +117,13 @@ async function weather() {
   const w = S.parsePower(await getJSON(`${B}/hourly/point?parameters=ALLSKY_SFC_SW_DWN,ALLSKY_SFC_SW_DIFF,T2M,WS10M,PRECTOTCORR&${q}&start=${c.typical}0101&end=${c.typical}1231&time-standard=UTC`, { timeout: 90000 }));
   wx = S.scaleToClimate(w, c); clim = c; wxKey = key;
 }
+/** Dust at the site from CAMS, two recent years; null if the service does not answer. */
+async function siteDust() {
+  const key = siteKey(); if (dustFor === key) return dust;
+  try { dust = S.dustRate(await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${site.lat.toFixed(2)}&longitude=${site.lon.toFixed(2)}&hourly=pm10,pm2_5&start_date=2023-01-01&end_date=2024-12-31`, { timeout: 30000 })); }
+  catch { dust = null; }
+  dustFor = key; return dust;
+}
 async function go() {
   token++; if (busy) return;
   busy = true; $('#run').disabled = true; let mine;
@@ -132,6 +139,11 @@ async function go() {
         if (s && lineFor !== siteKey()) { p.lineKm = +(s.d * 1.25).toFixed(1); $('#lineKm').value = p.lineKm; note = ` Line set to ${p.lineKm} km, the mapped distance to the nearest substation plus 25%.`; }
         lineFor = siteKey();
       } catch { /* keep the typed distance */ }
+      if (dustFor !== siteKey()) {
+        status('Reading dust records for the site…'); const d = await siteDust();
+        if (d) { p.soilRate = d.rate; $('#soilRate').value = d.rate; note += ` Dust loss set to ${d.rate}% a dry day from CAMS dust records here.`; }
+      }
+      wx.dust = dust?.shape || null;
       status('Reading the state’s record on buyers, grid access and payment…');
       RD = await riskData(); if (where?.k !== siteKey()) { const k = siteKey(); let w = null; try { w = RT.locate(await districts(), site.lat, site.lon); } catch { /* run without a district */ } where = { k, ...(w || { state: '', district: '' }) }; }
       if (mine !== token) continue;
@@ -180,7 +192,7 @@ function render() {
   if (p.bessMW) ser.push({ name: 'From the battery', color: '#6fb4ff', data: sim.profBess });
   columns($('#day'), { labels: sim.profile.map((_, i) => `${i}:00`), series: ser, unit: 'MW', every: 4, dec: 1, label: 'Average output by hour' });
   $('#dayL').innerHTML = ser.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('');
-  $('#energy').innerHTML = [['Likely year (P50)', gwh(r.energy.p50), 'GWh', ''], ['Poor year (P90)', gwh(r.energy.p90), 'GWh', 'Nine years in ten do better'], ['Capacity use (CUF)', `${(sim.cuf * 100).toFixed(1)}%`, '', 'Of AC size'], ['Sunlight', fmt(clim.mean), 'kWh/m²', `A year, ±${(clim.iav * 100).toFixed(1)}%`], ['Lost to heat', `${(sim.heat * 100).toFixed(1)}%`, '', ''], ['Lost to dust', `${(sim.soiling * 100).toFixed(1)}%`, '', ''], ['Lost to clipping', `${(sim.clip * 100).toFixed(1)}%`, '', 'Power above the inverter limit'], ['Land needed', fmt(S.landAcres(p)), 'acres', '']].map(([t, v, u, n]) => `<div><dd>${v}${u ? ` <small>${u}</small>` : ''}</dd><dt>${t}${n ? `<span class="s">${n}</span>` : ''}</dt></div>`).join('');
+  $('#energy').innerHTML = [['Likely year (P50)', gwh(r.energy.p50), 'GWh', ''], ['Poor year (P90, one year)', gwh(r.energy.p90), 'GWh', '9 in 10 futures do better in a single year'], ['Poor decade (P90, ten years)', gwh(r.energy.p90x10), 'GWh', 'Ten-year average; lenders size debt on this'], ['Capacity use (CUF)', `${(sim.cuf * 100).toFixed(1)}%`, '', 'Of AC size'], ['Sunlight', fmt(clim.mean), 'kWh/m²', `A year, ±${(clim.iav * 100).toFixed(1)}%`], ['Lost to heat', `${(sim.heat * 100).toFixed(1)}%`, '', ''], ['Lost to dust', `${(sim.soiling * 100).toFixed(1)}%`, '', ''], ['Lost to clipping', `${(sim.clip * 100).toFixed(1)}%`, '', 'Power above the inverter limit'], ['Land needed', fmt(S.landAcres(p)), 'acres', '']].map(([t, v, u, n]) => `<div><dd>${v}${u ? ` <small>${u}</small>` : ''}</dd><dt>${t}${n ? `<span class="s">${n}</span>` : ''}</dt></div>`).join('');
   $('#optOut').innerHTML = ''; compare(); renderRoute(); states(); history.replaceState(null, '', link());
 }
 

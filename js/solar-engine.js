@@ -8,7 +8,7 @@ const sum = (a) => a.reduce((s, v) => s + v, 0);
 export const DEFAULTS = {
   // plant
   acMW: 100, dcac: 1.4, mount: 'tracker', tilt: 25, gcr: 0.4,
-  bifacial: true, albedo: 0.25, gamma: -0.0034, otherLoss: 0.12, inverterEff: 0.983, acLoss: 0.015,
+  bifacial: true, albedo: 0.25, bifaciality: 0.7, rearLoss: 0.07, gamma: -0.0034, otherLoss: 0.12, inverterEff: 0.983, acLoss: 0.015,
   // soiling
   soilRate: 0.35, cleanDays: 14, cleanCostPerMWp: 6000,
   // grid
@@ -22,6 +22,54 @@ export const DEFAULTS = {
   tariff: 2.55, debt: 0.75, rate: 0.09, tenor: 18, hurdle: 0.14, years: 25, tax: 0.2517, taxDep: 0.4, degr: 0.005, degr1: 0.015,
   delayMonths: 3,
 };
+
+/** Rear-side view factors for infinite rows, after Marion et al. 2017 and pvlib's infinite sheds model, in 2D across the rows.
+ *  Lengths in collector widths: pitch 1/gcr, row centre at height h. Angle r is the signed tilt of the front normal toward +x.
+ *  Returns, for a module at r: the view factor from the rear (at mid-row) to each ground strip it sees, past the shade of other rows,
+ *  the sky view factor of each strip of one row period, and the rear's own sky view. Cached by whole degree. */
+const SEG = 24, VF = new Map();
+export function rearGeometry(rDeg, gcr, h) {
+  const k = `${rDeg}|${gcr}|${h}`; if (VF.has(k)) return VF.get(k);
+  const r = rDeg * RAD, P = 1 / gcr, nx = Math.sin(r), nz = Math.cos(r), tx = Math.cos(r) / 2, tz = -Math.sin(r) / 2, K = 6;
+  const ends = (j) => [[j * P - tx, h - tz], [j * P + tx, h + tz]];
+  const cross = (ax, az, bx, bz, [[cx, cz], [dx, dz]]) => { // do segments a-b and c-d intersect
+    const d = (px, pz, qx, qz, sx, sz) => (qx - px) * (sz - pz) - (qz - pz) * (sx - px);
+    return d(ax, az, bx, bz, cx, cz) * d(ax, az, bx, bz, dx, dz) < 0 && d(cx, cz, dx, dz, ax, az) * d(cx, cz, dx, dz, bx, bz) < 0;
+  };
+  // ground sky view: one minus what the rows hide, from each strip of one period
+  const skyG = Float64Array.from({ length: SEG }, (_, i) => {
+    const gx = (i + 0.5) * P / SEG; let hid = 0;
+    for (let j = -12; j <= 12; j++) { const [[ax, az], [bx, bz]] = ends(j); hid += Math.abs(Math.sin(Math.atan2(bx - gx, bz)) - Math.sin(Math.atan2(ax - gx, az))) / 2; }
+    return Math.max(0, 1 - hid);
+  });
+  // rear: strips from -K to K periods, each with the angle it spans from the rear normal
+  const idx = [], vf = []; let seen = 0;
+  for (let i = -K * SEG; i < K * SEG; i++) {
+    const x0 = i * P / SEG, x1 = x0 + P / SEG, xm = (x0 + x1) / 2;
+    if (-(nx * xm) + nz * h <= 0) continue; // behind the rear surface (rear normal is (-nx, -nz); ground point minus centre is (xm, -h))
+    let blocked = false; for (let j = -K; j <= K && !blocked; j++) if (j && cross(0, h, xm, 0, ends(j))) blocked = true;
+    if (blocked) continue;
+    const ang = (x) => Math.atan2(nx * h + nz * x, -nx * x + nz * h); // angle of the ray to (x, 0) from the rear normal, in the plane
+    const f = Math.abs(Math.sin(ang(x1)) - Math.sin(ang(x0))) / 2; idx.push(((i % SEG) + SEG) % SEG); vf.push(f); seen += f;
+  }
+  const out = { idx: Int16Array.from(idx), vf: Float64Array.from(vf), skyG, skyRear: Math.max(0, (1 - Math.cos(r)) / 2), P };
+  VF.set(k, out); return out;
+}
+/** Irradiance on the rear of a module (W/m²): ground light it sees, shaded strips getting only sky light, plus sky and any beam from behind. */
+export function rearIrradiance(ghi, dhi, dni, cosZ, sx, rDeg, cosRear, p) {
+  const h = p.height ?? (p.mount === 'tracker' ? 0.65 : 0.5), g = rearGeometry(Math.round(rDeg), p.gcr, h), P = g.P, r = Math.round(rDeg) * RAD;
+  // shadow of one row on the ground, from the sun's direction in the plane across the rows
+  const t = sx / Math.max(cosZ, 0.05), tx = Math.cos(r) / 2, tz = -Math.sin(r) / 2;
+  let a = -tx - (h - tz) * t, b = tx - (h + tz) * t; if (a > b) [a, b] = [b, a];
+  const beamH = Math.max(0, ghi - dhi), E = new Float64Array(SEG);
+  for (let i = 0; i < SEG; i++) {
+    const x = (i + 0.5) * P / SEG; let sh = b - a >= P;
+    if (!sh) { const off = ((x - a) % P + P) % P; sh = off <= b - a; }
+    E[i] = (sh ? 0 : beamH) + dhi * g.skyG[i];
+  }
+  let ground = 0; for (let i = 0; i < g.idx.length; i++) ground += g.vf[i] * E[g.idx[i]];
+  return p.albedo * ground + dhi * g.skyRear + Math.max(0, cosRear) * dni;
+}
 
 /** Solar zenith cosine and azimuth (radians, clockwise from north). */
 export function sunPosition(ms, lat, lon) {
@@ -57,7 +105,7 @@ export function perez(dhi, dni, i0, cosZ) {
  */
 export function dcPerKwp(wx, lat, lon, p) {
   const N = wx.ghi.length, out = new Float64Array(N);
-  let poaSum = 0, heatLoss = 0, gross = 0;
+  let poaSum = 0, heatLoss = 0, gross = 0, rearSum = 0;
   for (let i = 0; i < N; i++) {
     const ghi = wx.ghi[i];
     if (!(ghi > 0)) continue;
@@ -67,7 +115,7 @@ export function dcPerKwp(wx, lat, lon, p) {
     const dhi = Math.min(wx.dhi[i], ghi);
     const dni = Math.min((ghi - dhi) / Math.max(cosZ, 0.05), 1100);
     const sinZ = Math.sqrt(1 - cosZ * cosZ);
-    let tilt, cosI, beamFrac = 1;
+    let tilt, cosI, beamFrac = 1, rotDeg = 0;
     if (p.mount === 'tracker') {
       // horizontal north-south axis; rotation follows the sun's east-west projection
       const sx = sinZ * Math.sin(s.az);
@@ -75,6 +123,7 @@ export function dcPerKwp(wx, lat, lon, p) {
       const c = Math.cos(rot) / p.gcr; // <1 means rows would shade each other
       if (Math.abs(c) < 1) rot -= Math.sign(rot) * Math.acos(clamp(c, -1, 1)); // backtrack
       rot = clamp(rot, -60 * RAD, 60 * RAD);
+      rotDeg = rot / RAD;
       tilt = Math.abs(rot);
       cosI = sx * Math.sin(rot) + cosZ * Math.cos(rot);
     } else {
@@ -89,12 +138,14 @@ export function dcPerKwp(wx, lat, lon, p) {
         if (shadow > pitch) beamFrac = clamp(pitch / shadow, 0, 1);
       }
     }
+    const cosBack = -cosI, sxRow = p.mount === 'tracker' ? sinZ * Math.sin(s.az) : sinZ * Math.cos(s.az - (lat >= 0 ? Math.PI : 0)), rSigned = p.mount === 'tracker' ? rotDeg : p.tilt;
     cosI = Math.max(cosI, 0);
     const iam = cosI > 0.05 ? clamp(1 - 0.05 * (1 / cosI - 1), 0, 1) : 0;
     const rb = Math.min(cosI / Math.max(cosZ, 0.087), 8), [f1, f2] = p.sky === 'hay' ? [clamp(dni / s.i0, 0, 1), 0] : perez(dhi, dni, s.i0, cosZ);
     const sky = Math.max(0, dhi * (f1 * rb * iam * beamFrac + (1 - f1) * (1 + Math.cos(tilt)) / 2 + f2 * Math.sin(tilt)));
     const front = dni * cosI * iam * beamFrac + sky + ghi * p.albedo * (1 - Math.cos(tilt)) / 2;
-    const rear = p.bifacial ? ghi * p.albedo * 0.7 * 0.5 * (1 - p.gcr) : 0;
+    const rear = p.bifacial ? rearIrradiance(ghi, dhi, dni, cosZ, sxRow, rSigned, cosBack, p) * (p.bifaciality ?? 0.7) * (1 - (p.rearLoss ?? 0.07)) : 0;
+    rearSum += rear;
     const poa = front + rear;
     const w = wx.wind[i] * 0.72; // 10 m wind to module height
     const tc = wx.temp[i] + poa / (25 + 6.84 * w);
@@ -102,11 +153,11 @@ export function dcPerKwp(wx, lat, lon, p) {
     out[i] = (poa / 1000) * f;
     poaSum += poa; gross += poa / 1000; heatLoss += (poa / 1000) * (1 - f);
   }
-  return { dc: out, poa: poaSum / 1000, heatLossFrac: heatLoss / Math.max(gross, 1e-9) };
+  return { dc: out, poa: poaSum / 1000, rearGain: rearSum / Math.max(poaSum - rearSum, 1e-9), heatLossFrac: heatLoss / Math.max(gross, 1e-9) };
 }
 
-/** Daily soiling loss fraction. Rain over 5 mm/day or a cleaning resets it. */
-export function soilingSeries(rainHourly, ratePct, cleanDays) {
+/** Daily soiling loss fraction. Rain over 5 mm/day or a cleaning resets it. shape: optional dust by day of the year, mean 1. */
+export function soilingSeries(rainHourly, ratePct, cleanDays, shape = null) {
   const days = Math.floor(rainHourly.length / 24), loss = new Float64Array(days);
   // Start part-way through a cycle and run the year twice, so January is not artificially clean.
   let s = 0, since = 0, cleans = 0;
@@ -118,18 +169,38 @@ export function soilingSeries(rainHourly, ratePct, cleanDays) {
       since++;
       if (r >= 5) { s = 0; since = 0; }
       else if (cleanDays && since >= cleanDays) { s = 0; since = 0; cleans++; }
-      else s = Math.min(s + ratePct / 100, 0.3);
+      else s = Math.min(s + ratePct / 100 * (shape ? shape[Math.min(d, shape.length - 1)] : 1), 0.3);
       loss[d] = s;
     }
   }
   return { loss, cleans };
 }
 
+/** Dust from CAMS hourly PM10 and PM2.5 (µg/m³, Open-Meteo air quality): deposition with the HSU model's velocities (Coello and Boyle 2019),
+ *  0.0009 m/s for PM2.5 and 0.004 m/s for the coarser part. Returns the site's dust loss per dry day, scaled so the Rajasthan plant belt we
+ *  tested against stays at the default (REF g/m² a day there), with a floor, and the shape over the year (mean 1). */
+export const DUST = { ref: 0.0174, base: 0.35, floor: 0.1 };
+export function dustRate(json) {
+  const h = json.hourly, n = Math.floor(h.time.length / 24), byDay = new Float64Array(366), cnt = new Float64Array(366);
+  for (let d = 0; d < n; d++) {
+    let g = 0, ok = 0;
+    for (let k = d * 24; k < d * 24 + 24; k++) { const a = h.pm10[k], b = h.pm2_5[k]; if (a == null || b == null) continue; g += 3600 * (b * 1e-6 * 0.0009 + Math.max(a - b, 0) * 1e-6 * 0.004); ok++; }
+    if (ok < 12) continue; const t = new Date(h.time[d * 24] + 'Z'), doy = Math.min(364, Math.floor((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5));
+    byDay[doy] += g * 24 / ok; cnt[doy]++;
+  }
+  const raw = Array.from({ length: 365 }, (_, i) => (cnt[i] ? byDay[i] / cnt[i] : NaN)), good = raw.filter((v) => v >= 0);
+  if (good.length < 200) return null;
+  const mean = good.reduce((a, b) => a + b, 0) / good.length;
+  // a week's running mean, so one dusty day does not set the season
+  const sm = raw.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) { const v = raw[(i + j + 365) % 365]; if (v >= 0) { s += v; c++; } } return c ? s / c / mean : 1; });
+  return { rate: +Math.max(DUST.floor, DUST.base * mean / DUST.ref).toFixed(2), deposition: mean, shape: Float64Array.from(sm) };
+}
+
 /** Full-year plant run. Energies in MWh for the whole plant. */
 export function simulate(wx, lat, lon, p, cache) {
   const base = cache || dcPerKwp(wx, lat, lon, p);
   const N = wx.ghi.length, dcMW = p.acMW * p.dcac;
-  const soil = soilingSeries(wx.rain, p.soilRate, p.cleanDays);
+  const soil = soilingSeries(wx.rain, p.soilRate, p.cleanDays, wx.dust);
   const ac = new Float64Array(N), tz = Math.round(lon / 15 * 2) / 2;
   let soilLoss = 0, clip = 0, clean = 0, prec = 0;
   const clipH = new Float64Array(N);
@@ -258,7 +329,7 @@ export const pct = (arr, q) => { const a = Float64Array.from(arr).sort(); const 
  * iav: year-to-year variation of irradiance at this site (fraction).
  */
 export function risk(p, sim, iav, runs = 1000, route = null) {
-  const r = rng(7), irrs = [], req = [], en = [], dscr = [], futures = [];
+  const r = rng(7), irrs = [], req = [], en = [], en10 = [], dscr = [], futures = [];
   for (let i = 0; i < runs; i++) {
     const modelErr = 1 + 0.045 * r.n(), f = route ? route.sample(r) : null;
     // curtailment is skewed: usually near plan, sometimes far worse; with a route it comes from the state's record
@@ -274,10 +345,12 @@ export function risk(p, sim, iav, runs = 1000, route = null) {
     if (f) futures.push(f);
     const c = cashflow(p, sim, p.tariff, s);
     irrs.push(irr(c.equity)); dscr.push(c.avgDscr); en.push(c.energy[0] / (1 - p.degr1));
+    // ten-year average weather, as lenders size debt on: model error stays, year-to-year swings partly cancel
+    const k = Math.min(10, s.years.length); en10.push(en[en.length - 1] / s.years[0] * s.years.slice(0, k).reduce((a, b) => a + b, 0) / k);
     req.push(requiredTariff(p, sim, s));
   }
   return {
-    runs, irrs, req, energy: { p50: pct(en, 0.5), p75: pct(en, 0.25), p90: pct(en, 0.1), p99: pct(en, 0.01) },
+    runs, irrs, req, energy: { p50: pct(en, 0.5), p75: pct(en, 0.25), p90: pct(en, 0.1), p99: pct(en, 0.01), p90x10: pct(en10, 0.1), sdModel: 0.045, sdYear: iav },
     irr: { p10: pct(irrs, 0.1), p50: pct(irrs, 0.5), p90: pct(irrs, 0.9) },
     bid: { p50: pct(req, 0.5), p75: pct(req, 0.75), p90: pct(req, 0.9) },
     pHurdle: irrs.filter((v) => v >= p.hurdle).length / runs,

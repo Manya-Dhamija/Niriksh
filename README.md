@@ -35,11 +35,11 @@ Needs Python with numpy, scipy, rasterio, pandas, pyarrow and pillow, and about 
 
 ## Rebuild the site check data
 
-`python tools/sthal/build_coast_access.py CACHE_DIR` rebuilds the coast, fallback roads and towns. State figures in `data/sthal.json` are typed in from the sources listed in that file.
+`python tools/sthal/build_coast_access.py CACHE_DIR` rebuilds the coast, fallback roads and towns. `build_groundwater.py` rebuilds district groundwater from the CGWB 2025 report, `build_climate2050.py` the CMIP6 2050 change grid, and `tools/sthal/flood_cal/` the radar-calibrated flood table. State figures in `data/sthal.json` are typed in from the sources listed in that file.
 
 ## Before charging customers
 
-- Open-Meteo's free API is for non-commercial use. The flood desk and the site check's weather use it. Buy a plan or run your own copy.
+- Open-Meteo's free API is for non-commercial use. The flood desk, the site check's weather and the solar dust records use it. Buy a plan or run your own copy.
 - OpenStreetMap's public tile and search servers are for light use. Move to a paid provider as traffic grows.
 - Have a native speaker review the Hindi and Assamese text.
 
