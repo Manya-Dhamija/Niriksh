@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Niriksh: simulate it before you build it</title>
-<meta name="description" content="Niriksh runs solar plants and Assam’s floods in software, so you can see what is likely to happen before you spend money on the ground.">
-<meta property="og:title" content="Niriksh: simulate it before you build it"><meta property="og:description" content="Run solar plants and Assam’s floods in software before you spend money on the ground."><meta property="og:image" content="https://manya-dhamija.github.io/Niriksh/img/majuli-s.webp">
+<meta name="description" content="Niriksh checks plots, solar plants and Assam’s floods in software, so you can see what is likely to happen before you spend money on the ground.">
+<meta property="og:title" content="Niriksh: simulate it before you build it"><meta property="og:description" content="Check a plot, price a solar plant or plan for Assam’s floods in software before you spend money on the ground."><meta property="og:image" content="https://manya-dhamija.github.io/Niriksh/img/majuli-s.webp">
 <link rel="icon" href="favicon.svg"><link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css"><link rel="stylesheet" href="css/home.css">
 </head><body class="over"><a class="skip" href="#main">Skip to content</a><header class="top"></header>
@@ -12,14 +12,17 @@
   <img src="img/majuli.webp" srcset="img/majuli-s.webp 1200w, img/majuli.webp 2200w" sizes="(max-width:700px) 170vw, 100vw" width="2200" height="1310" alt="Satellite view of the Brahmaputra splitting into many channels around Majuli, Assam" fetchpriority="high">
   <canvas id="water" width="1200" height="714" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="say"><h1>Simulate it before you build it</h1><p class="lede">Niriksh tests expensive decisions in software, on real satellite and weather records, before you spend money on the ground.</p><div class="row"><a class="btn light" href="solar.html">Price a solar site</a><a class="btn ondark" href="flood.html">Plan for Assam floods</a></div></div>
+    <div class="say"><h1>Simulate it before you build it</h1><p class="lede">Niriksh tests expensive decisions in software, on real satellite and weather records, before you spend money on the ground.</p><div class="row"><a class="btn light" href="sthal.html">Check a plot</a><a class="btn ondark" href="solar.html">Price a solar site</a><a class="btn ondark" href="flood.html">Plan for Assam floods</a></div></div>
     <div class="replay"><button type="button" id="play" aria-label="Pause the replay"></button><div><p id="rep"><b>Majuli, Assam</b><span id="repT">Loading eight monsoons of flooding…</span></p><div class="yrs" id="yrs" role="group" aria-label="Choose a monsoon"></div></div></div>
   </div>
 </section>
 
-<section class="wrap band state"><p>A solar plant runs for 25 years. A flood plan is judged in one bad week. <span>Both are usually decided from a site visit and a spreadsheet. We let you test them on years of real records first.</span></p></section>
+<section class="wrap band state"><p>A plot is bought once and lived with for decades. A solar plant runs for 25 years. A flood plan is judged in one bad week. <span>All three are usually decided from a site visit and a spreadsheet. We let you test them on years of real records first.</span></p></section>
 
 <section class="wrap prods" aria-label="Solutions">
+  <a class="prod wide" href="sthal.html"><img src="img/sthal.webp" srcset="img/sthal-s.webp 1100w, img/sthal.webp 2000w" sizes="100vw" width="2000" height="1250" loading="lazy" alt="Satellite view of the warehouse belt around Bhiwandi, Maharashtra">
+    <div class="float"><span>20-acre factory plot near Sanand</span><b>1 possible blocker</b><small>flooding, found before you buy</small></div>
+    <div class="cap"><h2>Site check</h2><p>Pick any plot in India for a warehouse, factory or solar plant. See what could stop it, what floods, heat, roads and the grid will cost over its life, and which plots nearby do better.</p><span class="go">Check a plot <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg></span></div></a>
   <a class="prod" href="solar.html"><img src="img/bhadla-park.webp" width="1200" height="860" loading="lazy" alt="Satellite view of the solar parks at Bhadla, Rajasthan">
     <div class="float" id="solCard"><span>100 MW at Bhadla</span><b id="solBid">Simulating…</b><small>lowest safe bid for a 14% return</small></div>
     <div class="cap"><h2>Solar</h2><p>Know the lowest tariff you can bid on any plot in India, and what could still go wrong.</p><span class="go">Open the simulator <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg></span></div></a>
@@ -43,5 +46,5 @@
   <dl class="score" id="score"><div><dd>…</dd><dt>Average solar energy error across four groups of real plants, each left out in turn</dt></div><div><dd>…</dd><dt>Share of Assam’s flooded land our map found in districts it had never seen</dt></div><div><dd>…</dd><dt>What we said, then how often it flooded, for land given a 20 to 30% chance</dt></div></dl>
   <a class="btn alt" href="method.html">See every test</a></div></section>
 
-<section class="close"><img src="img/bhadla.webp" srcset="img/bhadla-s.webp 1100w, img/bhadla.webp 2000w" sizes="100vw" width="2000" height="1250" loading="lazy" alt=""><div class="wrap"><h2>What are you about to build?</h2><p class="lede">Test it here first. Both tools are open, with no account.</p><div class="row"><a class="btn light" href="solar.html">Open solar</a><a class="btn light" href="flood.html">Open flood</a><a class="btn ondark" href="about.html#contact">Talk to us</a></div></div></section>
+<section class="close"><img src="img/bhadla.webp" srcset="img/bhadla-s.webp 1100w, img/bhadla.webp 2000w" sizes="100vw" width="2000" height="1250" loading="lazy" alt=""><div class="wrap"><h2>What are you about to build?</h2><p class="lede">Test it here first. All three tools are open, with no account.</p><div class="row"><a class="btn light" href="sthal.html">Check a plot</a><a class="btn light" href="solar.html">Open solar</a><a class="btn light" href="flood.html">Open flood</a><a class="btn ondark" href="about.html#contact">Talk to us</a></div></div></section>
 </main><footer class="foot"></footer><script type="module" src="js/site.js"></script><script type="module" src="js/home.js"></script></body></html>
